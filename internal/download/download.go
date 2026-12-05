@@ -1,7 +1,3 @@
-// Package download provides generic helpers to fetch, verify, and extract
-// release artifacts (tarballs + checksums) over HTTP. It is intentionally free
-// of any agent-specific knowledge so both the agent installer and self-update
-// can share the same hardened path (see CLAUDE.md "Download integrity").
 package download
 
 import (
@@ -21,32 +17,23 @@ import (
 	"time"
 )
 
-// UserAgent identifies agentbox on every outbound request.
 const UserAgent = "agentbox/1.0"
 
-// Client is the shared HTTP client for all artifact fetching.
 var Client = &http.Client{
 	Timeout: 5 * time.Minute,
 }
 
-// MaxArtifactBytes bounds both the buffered raw download and the decompressed
-// output, so a gzip bomb or an endless stream can't exhaust disk. Far above any
-// real agent/self-update artifact (tens to a few hundred MB). A var, not a const,
-// so tests can lower it without producing a real multi-GB archive.
-var MaxArtifactBytes int64 = 1 << 30 // 1 GiB
+var MaxArtifactBytes int64 = 1 << 30
 
-// maxChecksumsBytes bounds a checksums/manifest-style text response; an endless
-// stream would otherwise exhaust memory in io.ReadAll.
-const maxChecksumsBytes = 1 << 20 // 1 MiB
+const maxChecksumsBytes = 1 << 20
 
-// FetchLatestGitHubTag gets latest release tag via redirect (bypasses API rate limit)
 func FetchLatestGitHubTag(ctx context.Context, owner, repo string) (string, error) {
 	url := "https://github.com/" + owner + "/" + repo + "/releases/latest"
 
 	client := &http.Client{
 		Timeout: 5 * time.Minute,
 		CheckRedirect: func(req *http.Request, via []*http.Request) error {
-			return http.ErrUseLastResponse // don't follow redirects
+			return http.ErrUseLastResponse
 		},
 	}
 
@@ -71,7 +58,6 @@ func FetchLatestGitHubTag(ctx context.Context, owner, repo string) (string, erro
 		return "", errors.New("no redirect location")
 	}
 
-	// extract tag from URL like: https://github.com/owner/repo/releases/tag/v1.2.3
 	parts := strings.Split(location, "/tag/")
 	if len(parts) != 2 {
 		return "", fmt.Errorf("unexpected redirect URL: %s", location)
@@ -99,18 +85,12 @@ func (pr *progressReader) Read(p []byte) (int, error) {
 	case nil:
 		return n, nil
 	case io.EOF:
-		// don't wrap io.EOF - it breaks gzip/tar readers that check for io.EOF
 		return n, io.EOF
 	default:
 		return n, fmt.Errorf("read: %w", err)
 	}
 }
 
-// FetchChecksum downloads a SHA256SUMS-style file (each line "<hex>  <name>",
-// the name optionally "*"-prefixed for binary mode) and returns the hash
-// recorded for assetName. A missing entry is an error rather than a silent
-// skip, so a truncated or wrong-version checksums file can't downgrade a
-// verified download to an unverified one.
 func FetchChecksum(ctx context.Context, checksumsURL, assetName string) (string, error) {
 	req, err := http.NewRequestWithContext(ctx, http.MethodGet, checksumsURL, http.NoBody)
 	if err != nil {
@@ -146,11 +126,7 @@ func FetchChecksum(ctx context.Context, checksumsURL, assetName string) (string,
 	return "", fmt.Errorf("checksum for %s not found", assetName)
 }
 
-// downloadArchive fetches an asset for extraction. With a non-empty expectedSHA256
-// it buffers the archive to a temp file and verifies the hash before returning, so a
-// tampered archive never reaches the extractor; with an empty one it streams the body
-// straight through (see CLAUDE.md "Download integrity"). cleanup must always be called.
-func downloadArchive(
+func downloadAsset(
 	ctx context.Context,
 	assetURL, expectedSHA256 string,
 	progress func(downloaded, total int64),
@@ -217,10 +193,49 @@ func downloadArchive(
 	return tmp, cleanup, nil
 }
 
-// DownloadAndExtractTarGz downloads a tar.gz archive and extracts a specific binary.
-// binaryInArchive is the name of the binary to look for inside the archive.
-// destBinaryName is the name to save the binary as in destDir.
-// expectedSHA256 verifies the archive before extraction (empty = unverified).
+func DownloadBinary(
+	ctx context.Context,
+	assetURL, destPath, expectedSHA256 string,
+	progress func(downloaded, total int64),
+) error {
+	if expectedSHA256 == "" {
+		return errors.New("checksum is required")
+	}
+	if err := os.MkdirAll(filepath.Dir(destPath), 0o755); err != nil {
+		return fmt.Errorf("create dest dir: %w", err)
+	}
+
+	verified, cleanup, err := downloadAsset(ctx, assetURL, expectedSHA256, progress)
+	if err != nil {
+		return err
+	}
+	defer cleanup()
+
+	tmpPath := destPath + ".tmp"
+	out, err := os.Create(tmpPath)
+	if err != nil {
+		return fmt.Errorf("create temp file: %w", err)
+	}
+	if _, err := io.Copy(out, verified); err != nil {
+		out.Close()
+		os.Remove(tmpPath)
+		return fmt.Errorf("copy to file: %w", err)
+	}
+	if err := out.Close(); err != nil {
+		os.Remove(tmpPath)
+		return fmt.Errorf("close file: %w", err)
+	}
+	if err := os.Chmod(tmpPath, 0o755); err != nil {
+		os.Remove(tmpPath)
+		return fmt.Errorf("chmod: %w", err)
+	}
+	if err := os.Rename(tmpPath, destPath); err != nil {
+		os.Remove(tmpPath)
+		return fmt.Errorf("rename: %w", err)
+	}
+	return nil
+}
+
 func DownloadAndExtractTarGz(
 	ctx context.Context,
 	assetURL, destDir, binaryInArchive, destBinaryName, expectedSHA256 string,
@@ -230,7 +245,7 @@ func DownloadAndExtractTarGz(
 		return fmt.Errorf("create dest dir: %w", err)
 	}
 
-	archive, cleanup, err := downloadArchive(ctx, assetURL, expectedSHA256, progress)
+	archive, cleanup, err := downloadAsset(ctx, assetURL, expectedSHA256, progress)
 	if err != nil {
 		return err
 	}
@@ -242,8 +257,6 @@ func DownloadAndExtractTarGz(
 	}
 	defer gzr.Close()
 
-	// cap total decompressed bytes: a gzip bomb is small on the wire but expands
-	// without bound, so the limit goes on the gzip output, not the archive.
 	tr := tar.NewReader(io.LimitReader(gzr, MaxArtifactBytes+1))
 
 	for {
@@ -285,12 +298,6 @@ func DownloadAndExtractTarGz(
 	return fmt.Errorf("binary '%s' not found in archive", binaryInArchive)
 }
 
-// DownloadAndExtractTarGzAll extracts the whole archive into destDir, dropping
-// stripComponents leading path components (mirrors `tar --strip-components=N`).
-// Vendor archives wrapped in a top-level directory - cursor's `dist-package/...`,
-// pi's `pi/...` - need 1; codex's package archive is already flat and needs 0.
-// expectedSHA256 verifies the archive before extraction (empty = unverified,
-// see CLAUDE.md "Download integrity").
 func DownloadAndExtractTarGzAll(
 	ctx context.Context,
 	assetURL, destDir, expectedSHA256 string,
@@ -301,7 +308,7 @@ func DownloadAndExtractTarGzAll(
 		return fmt.Errorf("create dest dir: %w", err)
 	}
 
-	archive, cleanup, err := downloadArchive(ctx, assetURL, expectedSHA256, progress)
+	archive, cleanup, err := downloadAsset(ctx, assetURL, expectedSHA256, progress)
 	if err != nil {
 		return err
 	}
@@ -313,19 +320,12 @@ func DownloadAndExtractTarGzAll(
 	}
 	defer gzr.Close()
 
-	// every write goes through os.Root, which resolves each path against destDir
-	// and refuses to traverse a symlink that leaves it. The name checks in
-	// extractTarEntry are lexical, so they only prove where an entry is *named* -
-	// an earlier entry can decouple that from where it *lands*: `x/up -> ..`
-	// resolves to destDir, which makes a later `x/up/esc/passwd` look contained
-	// while os.Create would follow the link and write outside destDir.
 	root, err := os.OpenRoot(destDir)
 	if err != nil {
 		return fmt.Errorf("open dest dir: %w", err)
 	}
 	defer root.Close()
 
-	// cap total decompressed bytes against a gzip bomb (see DownloadAndExtractTarGz).
 	tr := tar.NewReader(io.LimitReader(gzr, MaxArtifactBytes+1))
 	extractor := &tarExtractor{
 		root:            root,
@@ -335,10 +335,6 @@ func DownloadAndExtractTarGzAll(
 	}
 
 	err = extractor.extractAll(tr)
-	// not `if err != nil { return err }` first: a failing entry can come after an
-	// escaping symlink was already written, and skipping the second pass would
-	// leave that link inside destDir. The first error wins so the caller still
-	// reads why extraction failed.
 	if escaping := extractor.verifySymlinks(); err == nil {
 		err = escaping
 	}
@@ -354,8 +350,8 @@ type tarExtractor struct {
 }
 
 type extractedSymlink struct {
-	path   string // root-relative location of the link
-	target string // link text, exactly as the archive asked to store it
+	path   string
+	target string
 }
 
 func (e *tarExtractor) extractAll(tr *tar.Reader) error {
@@ -397,9 +393,6 @@ func (e *tarExtractor) extractTarEntry(tr *tar.Reader, hdr *tar.Header) error {
 	case tar.TypeReg:
 		return e.writeTarFile(tr, hdr, rootPath)
 	case tar.TypeSymlink:
-		// absolute targets resolve outside destDir at runtime; filepath.Join
-		// would swallow the leading "/" and make the relative-path check below
-		// pass even though os.Symlink stores the original absolute target.
 		if filepath.IsAbs(hdr.Linkname) {
 			return fmt.Errorf("symlink has absolute target: %s -> %s", hdr.Name, hdr.Linkname)
 		}
@@ -415,24 +408,13 @@ func (e *tarExtractor) extractTarEntry(tr *tar.Reader, hdr *tar.Header) error {
 		}
 		e.symlinks = append(e.symlinks, extractedSymlink{path: rootPath, target: hdr.Linkname})
 	case tar.TypeXGlobalHeader:
-		// archive/tar hands a pax global header to the caller, unlike the per-file
-		// 'x' and GNU long-name/long-link headers it consumes itself. It carries
-		// archive-wide metadata and no filesystem entry, so there is nothing to write.
 		return nil
 	default:
-		// hard links, device nodes, fifos — fail loudly so partial extraction
-		// doesn't silently produce a broken install if upstream archive changes.
 		return fmt.Errorf("unsupported tar entry type %d for %s", hdr.Typeflag, hdr.Name)
 	}
 	return nil
 }
 
-// verifySymlinks re-checks every symlink the archive created, once extraction
-// has ended, and removes the ones that resolve outside destDir (see
-// CLAUDE.md "Download integrity"). The probe keeps the target text uncleaned,
-// because cleaning is what hides the escape: os.Root resolves ".." against the
-// real parent, filepath.Clean against the name. A target that does not exist is
-// left alone - it resolves nowhere.
 func (e *tarExtractor) verifySymlinks() error {
 	var escaping error
 
@@ -468,8 +450,6 @@ func (e *tarExtractor) writeTarFile(tr *tar.Reader, hdr *tar.Header, rootPath st
 	}
 	out.Close()
 
-	// mask drops setuid/setgid/sticky bits — extracted files should never be
-	// privileged regardless of what the archive declares.
 	mode := os.FileMode(uint32(hdr.Mode) & 0o777) //nolint:gosec // value bounded by mask
 	if err := e.root.Chmod(rootPath, mode); err != nil {
 		_ = e.root.Remove(rootPath)

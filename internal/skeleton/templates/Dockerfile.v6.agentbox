@@ -29,7 +29,7 @@ RUN apt-get update -y && \
               /var/log/alternatives.log \
               /tmp/*
 
-# CLAUDE.md "Container capabilities"
+# docs/design/sandbox.md "Container capabilities"
 RUN useradd -m box && \
     echo "box ALL=(ALL) NOPASSWD:ALL" > /etc/sudoers.d/box && \
     chmod 0440 /etc/sudoers.d/box
@@ -54,8 +54,9 @@ RUN mkdir -p /etc/apt/keyrings && \
 ENV DISABLE_AUTOUPDATER=1
 
 # ai agent launchers, in root-owned /usr/local/bin so Claude Code's self-update
-# can't clobber the wrapper - see CLAUDE.md "Live, not baked". xargs splits the
-# flags line shell-style without evaluating it, so it cannot inject commands.
+# can't clobber the wrapper - see docs/adr/0002-agent-wrappers-in-usr-local-bin.md.
+# xargs splits the flags line shell-style without evaluating it, so it cannot
+# inject commands.
 RUN L=/usr/local/bin/agentbox-launch && \
     printf '#!/bin/bash\n' > "$L" && \
     printf 'harness="$1"; binary="$2"; shift 2\n' >> "$L" && \

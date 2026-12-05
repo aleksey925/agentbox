@@ -6,11 +6,11 @@ services:
     build:
       context: .
       dockerfile: .agentbox/Dockerfile.v6.agentbox
-    # mirror the host project path (see CLAUDE.md "Live, not baked")
+    # mirror the host project path (see docs/design/sandbox.md "Resolved on each launch")
     working_dir: ${AGENTBOX_PROJECT_PATH:?launch via the agentbox CLI, not docker compose directly}
     environment:
       - MISE_TRUSTED_CONFIG_PATHS=${AGENTBOX_PROJECT_PATH:?launch via the agentbox CLI, not docker compose directly}
-    # CLAUDE.md "Container capabilities"
+    # docs/design/sandbox.md "Container capabilities"
     cap_drop:
       - NET_RAW
       - MKNOD

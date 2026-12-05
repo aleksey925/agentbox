@@ -14,7 +14,6 @@ import (
 	"github.com/aleksey925/agentbox/internal/skeleton"
 )
 
-// SharedVolumes are Docker volumes shared between all agentbox projects.
 var SharedVolumes = []string{
 	"agentbox-mise-data",
 	"agentbox-mise-cache",
@@ -24,13 +23,8 @@ var SharedVolumes = []string{
 	"agentbox-uv-cache",
 }
 
-// sandboxImage is the tag every project builds its sandbox as; it must match the
-// "image:" field in the core compose template. The tag is shared, so removing it
-// forces the next "compose run" to rebuild from the current Dockerfile.
 const sandboxImage = "agentbox:local"
 
-// RemoveSandboxImage drops the shared sandbox image so the next run rebuilds it
-// from the current config. A missing image is not an error.
 func RemoveSandboxImage() error {
 	ctx := context.Background()
 	cmd := exec.CommandContext(ctx, "docker", "image", "rm", "-f", sandboxImage)
@@ -41,7 +35,6 @@ func RemoveSandboxImage() error {
 		if strings.Contains(msg, "No such image") {
 			return nil
 		}
-		// docker missing entirely leaves stderr empty; surface the exec error.
 		if msg == "" {
 			msg = err.Error()
 		}
@@ -50,7 +43,6 @@ func RemoveSandboxImage() error {
 	return nil
 }
 
-// EnsureSharedVolumes creates shared volumes if they don't exist.
 func EnsureSharedVolumes() error {
 	for _, vol := range SharedVolumes {
 		ctx := context.Background()
@@ -62,8 +54,6 @@ func EnsureSharedVolumes() error {
 	return nil
 }
 
-// writeComposeFragment writes a live compose overlay to a temp file named with
-// the given prefix, returning its path and a cleanup that removes it.
 func writeComposeFragment(prefix, content string) (path string, err error) {
 	f, err := os.CreateTemp("", prefix+"-*.yml")
 	if err != nil {
@@ -81,14 +71,10 @@ func writeComposeFragment(prefix, content string) (path string, err error) {
 	return f.Name(), nil
 }
 
-// containerProjectPath returns the in-container path a project is mounted at.
-// mirror scheme (see CLAUDE.md "Live, not baked"): identical to the host path.
 func containerProjectPath(hostProjectDir string) string {
 	return hostProjectDir
 }
 
-// buildRunEnv builds the environment for docker compose invocations, exporting
-// the per-project mount path consumed by ${AGENTBOX_PROJECT_PATH} in the core compose file.
 func buildRunEnv(projectDir string) []string {
 	env := slices.DeleteFunc(os.Environ(), func(e string) bool {
 		return strings.HasPrefix(e, "AGENTBOX_PROJECT_PATH=")
@@ -96,7 +82,6 @@ func buildRunEnv(projectDir string) []string {
 	return append(env, "AGENTBOX_PROJECT_PATH="+containerProjectPath(projectDir))
 }
 
-// buildRunArgs builds docker compose run arguments.
 func buildRunArgs(projectDir string, composeFiles []string) []string {
 	args := []string{"compose", "--project-directory", projectDir}
 	for _, f := range composeFiles {
@@ -106,7 +91,6 @@ func buildRunArgs(projectDir string, composeFiles []string) []string {
 	return args
 }
 
-// Run starts a container using compose files from .agentbox/ directory.
 func Run(projectDir string, composeFiles []string) error {
 	ctx := context.Background()
 
@@ -132,8 +116,6 @@ func Run(projectDir string, composeFiles []string) error {
 		composeFiles = append(composeFiles, maskFragment)
 	}
 
-	// prune runs on every launch, including when nothing is masked: emptying the
-	// file leaves keep empty, so every volume of this project is dropped.
 	keep := make([]string, len(maskEntries))
 	for i, e := range maskEntries {
 		keep[i] = e.volume
@@ -173,13 +155,8 @@ func Attach(containerID string) error {
 	return nil
 }
 
-// buildExecArgs builds the docker exec argv. The "--" terminator stops docker from
-// reading a containerID that starts with "-" as a flag (e.g. --privileged, -u, -e):
-// a value from `agentbox run --container` reaches docker only as the target container.
 func buildExecArgs(containerID, workingDir string) []string {
 	args := []string{"exec", "-it"}
-	// -w is explicit because the project path is set live via working_dir at
-	// compose-run time, so it isn't baked into the image WORKDIR exec defaults to.
 	if workingDir != "" {
 		args = append(args, "-w", workingDir)
 	}
@@ -197,7 +174,6 @@ func containerWorkingDir(containerID string) string {
 	return strings.TrimSpace(out.String())
 }
 
-// buildBuildArgs builds docker compose build arguments.
 func buildBuildArgs(projectDir string, composeFiles []string, noCache bool) []string {
 	args := []string{"compose", "--project-directory", projectDir}
 	for _, f := range composeFiles {
@@ -210,7 +186,6 @@ func buildBuildArgs(projectDir string, composeFiles []string, noCache bool) []st
 	return args
 }
 
-// Build builds the container image using compose files from .agentbox/ directory.
 func Build(projectDir string, composeFiles []string, noCache bool) error {
 	ctx := context.Background()
 	args := buildBuildArgs(projectDir, composeFiles, noCache)
@@ -227,8 +202,6 @@ func Build(projectDir string, composeFiles []string, noCache bool) error {
 	return nil
 }
 
-// DiscoverComposeFiles finds all compose files in .agentbox/ directory and sorts them.
-// Order: core first, then alphabetically, local.yml always last.
 func DiscoverComposeFiles(projectDir string) ([]string, error) {
 	agentboxDir := filepath.Join(projectDir, ".agentbox")
 	entries, err := os.ReadDir(agentboxDir)
@@ -253,8 +226,6 @@ func DiscoverComposeFiles(projectDir string) ([]string, error) {
 		return nil, errors.New("no compose files found in .agentbox/. Run 'agentbox init' to fix")
 	}
 
-	// a lone local.yml satisfies len>0 but has no service or build section; the
-	// core file is what actually defines the sandbox, so require it explicitly.
 	if !hasCore {
 		return nil, errors.New("core compose file missing in .agentbox/. Run 'agentbox init' to fix")
 	}

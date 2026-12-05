@@ -72,8 +72,6 @@ func TestHasHelpFlag(t *testing.T) {
 	}
 }
 
-// Test that subcommand --help shows subcommand help, not parent help.
-// This prevents regression where `agent update --help` showed `agent` help.
 func TestAgentSubcommandHelp(t *testing.T) {
 	tests := []struct {
 		name             string
@@ -125,7 +123,6 @@ func TestAgentSubcommandHelp(t *testing.T) {
 	}
 }
 
-// Test that self subcommand --help shows subcommand help, not parent help.
 func TestSelfSubcommandHelp(t *testing.T) {
 	tests := []struct {
 		name             string
@@ -201,8 +198,6 @@ func TestParseRunFlags(t *testing.T) {
 	}
 }
 
-// Test that unknown flags are rejected with proper error messages.
-// This prevents regression where unknown flags were silently ignored.
 func TestUnknownFlagRejection(t *testing.T) {
 	app := &App{Build: BuildInfo{Version: "test"}}
 
@@ -235,7 +230,6 @@ func TestUnknownFlagRejection(t *testing.T) {
 	}
 }
 
-// Test that agent update rejects unknown flags (not agent names).
 func TestAgentUpdateUnknownFlagRejection(t *testing.T) {
 	// act
 	var exitCode int
@@ -252,7 +246,6 @@ func TestAgentUpdateUnknownFlagRejection(t *testing.T) {
 	}
 }
 
-// Test that help commands return exit code 0.
 func TestHelpExitCode(t *testing.T) {
 	tests := []struct {
 		name string
@@ -288,12 +281,6 @@ func TestHelpExitCode(t *testing.T) {
 	}
 }
 
-// =============================================================================
-// Synchronization tests - ensure completions match actual CLI structure
-// =============================================================================
-
-// TestBashCompletionContainsAllCommands verifies that bash completion
-// includes all commands defined in AllCommands().
 func TestBashCompletionContainsAllCommands(t *testing.T) {
 	// act
 	completion := generateBashCompletion("agentbox")
@@ -306,8 +293,6 @@ func TestBashCompletionContainsAllCommands(t *testing.T) {
 	}
 }
 
-// TestBashCompletionContainsAllFlags verifies that bash completion
-// includes all flags defined in CommandFlags().
 func TestBashCompletionContainsAllFlags(t *testing.T) {
 	// act
 	completion := generateBashCompletion("agentbox")
@@ -322,8 +307,6 @@ func TestBashCompletionContainsAllFlags(t *testing.T) {
 	}
 }
 
-// TestBashCompletionContainsAllAgentSubcommands verifies that bash completion
-// includes all agent subcommands.
 func TestBashCompletionContainsAllAgentSubcommands(t *testing.T) {
 	// act
 	completion := generateBashCompletion("agentbox")
@@ -336,8 +319,6 @@ func TestBashCompletionContainsAllAgentSubcommands(t *testing.T) {
 	}
 }
 
-// TestBashCompletionContainsAllInitSubcommands verifies that bash completion
-// includes all init subcommands.
 func TestBashCompletionContainsAllInitSubcommands(t *testing.T) {
 	// act
 	completion := generateBashCompletion("agentbox")
@@ -350,8 +331,6 @@ func TestBashCompletionContainsAllInitSubcommands(t *testing.T) {
 	}
 }
 
-// TestBashCompletionContainsAllSelfSubcommands verifies that bash completion
-// includes all self subcommands.
 func TestBashCompletionContainsAllSelfSubcommands(t *testing.T) {
 	// act
 	completion := generateBashCompletion("agentbox")
@@ -364,8 +343,6 @@ func TestBashCompletionContainsAllSelfSubcommands(t *testing.T) {
 	}
 }
 
-// TestBashCompletionContainsAllSelfUninstallFlags verifies that bash completion
-// includes all self uninstall flags.
 func TestBashCompletionContainsAllSelfUninstallFlags(t *testing.T) {
 	// act
 	completion := generateBashCompletion("agentbox")
@@ -378,8 +355,6 @@ func TestBashCompletionContainsAllSelfUninstallFlags(t *testing.T) {
 	}
 }
 
-// TestBashCompletionContainsAllAgentFlagsFlags verifies that bash completion
-// includes all agent flags subcommand flags.
 func TestBashCompletionContainsAllAgentFlagsFlags(t *testing.T) {
 	// act
 	completion := generateBashCompletion("agentbox")
@@ -392,8 +367,6 @@ func TestBashCompletionContainsAllAgentFlagsFlags(t *testing.T) {
 	}
 }
 
-// TestBashCompletionContainsAllAgentNames verifies that bash completion
-// includes all agent names from agents package.
 func TestBashCompletionContainsAllAgentNames(t *testing.T) {
 	// act
 	completion := generateBashCompletion("agentbox")
@@ -406,8 +379,6 @@ func TestBashCompletionContainsAllAgentNames(t *testing.T) {
 	}
 }
 
-// TestBashCompletionContainsAllShells verifies that bash completion
-// includes all shells defined in CompletionShells().
 func TestBashCompletionContainsAllShells(t *testing.T) {
 	// act
 	completion := generateBashCompletion("agentbox")
@@ -420,8 +391,6 @@ func TestBashCompletionContainsAllShells(t *testing.T) {
 	}
 }
 
-// TestZshCompletionContainsAllCommands verifies that zsh completion
-// includes all commands.
 func TestZshCompletionContainsAllCommands(t *testing.T) {
 	// act
 	completion := generateZshCompletion("agentbox")
@@ -434,8 +403,6 @@ func TestZshCompletionContainsAllCommands(t *testing.T) {
 	}
 }
 
-// TestZshCompletionContainsAllAgentNames verifies that zsh completion
-// includes all agent names.
 func TestZshCompletionContainsAllAgentNames(t *testing.T) {
 	// act
 	completion := generateZshCompletion("agentbox")
@@ -448,8 +415,6 @@ func TestZshCompletionContainsAllAgentNames(t *testing.T) {
 	}
 }
 
-// TestZshCompletionContainsAllFlags verifies that zsh completion
-// includes all flags defined in CommandFlags().
 func TestZshCompletionContainsAllFlags(t *testing.T) {
 	// act
 	completion := generateZshCompletion("agentbox")
@@ -464,8 +429,6 @@ func TestZshCompletionContainsAllFlags(t *testing.T) {
 	}
 }
 
-// TestZshCompletionContainsAllAgentSubcommands verifies that zsh completion
-// includes all agent subcommands.
 func TestZshCompletionContainsAllAgentSubcommands(t *testing.T) {
 	// act
 	completion := generateZshCompletion("agentbox")
@@ -478,8 +441,6 @@ func TestZshCompletionContainsAllAgentSubcommands(t *testing.T) {
 	}
 }
 
-// TestZshCompletionContainsAllInitSubcommands verifies that zsh completion
-// includes all init subcommands.
 func TestZshCompletionContainsAllInitSubcommands(t *testing.T) {
 	// act
 	completion := generateZshCompletion("agentbox")
@@ -492,8 +453,6 @@ func TestZshCompletionContainsAllInitSubcommands(t *testing.T) {
 	}
 }
 
-// TestZshCompletionContainsAllSelfSubcommands verifies that zsh completion
-// includes all self subcommands.
 func TestZshCompletionContainsAllSelfSubcommands(t *testing.T) {
 	// act
 	completion := generateZshCompletion("agentbox")
@@ -506,8 +465,6 @@ func TestZshCompletionContainsAllSelfSubcommands(t *testing.T) {
 	}
 }
 
-// TestZshCompletionContainsAllSelfUninstallFlags verifies that zsh completion
-// includes all self uninstall flags.
 func TestZshCompletionContainsAllSelfUninstallFlags(t *testing.T) {
 	// act
 	completion := generateZshCompletion("agentbox")
@@ -520,8 +477,6 @@ func TestZshCompletionContainsAllSelfUninstallFlags(t *testing.T) {
 	}
 }
 
-// TestZshCompletionContainsAllAgentFlagsFlags verifies that zsh completion
-// includes all agent flags subcommand flags.
 func TestZshCompletionContainsAllAgentFlagsFlags(t *testing.T) {
 	// act
 	completion := generateZshCompletion("agentbox")
@@ -534,8 +489,6 @@ func TestZshCompletionContainsAllAgentFlagsFlags(t *testing.T) {
 	}
 }
 
-// TestZshCompletionContainsAllShells verifies that zsh completion
-// includes all shells defined in CompletionShells().
 func TestZshCompletionContainsAllShells(t *testing.T) {
 	// act
 	completion := generateZshCompletion("agentbox")
@@ -548,25 +501,19 @@ func TestZshCompletionContainsAllShells(t *testing.T) {
 	}
 }
 
-// TestCliRouterHandlesAllCommands verifies that cli.go router
-// handles all commands defined in AllCommands().
 func TestCliRouterHandlesAllCommands(t *testing.T) {
 	// act
 	for _, cmd := range AllCommands() {
 		exitCode := Run([]string{cmd, "--help"}, BuildInfo{Version: "test"})
 
-		// assert - help should return 0 for all commands
+		// assert
 		if exitCode != 0 {
 			t.Errorf("command %s --help returned %d, want 0", cmd, exitCode)
 		}
 	}
 }
 
-// TestAllCommandsRejectUnknownFlags verifies that all top-level commands
-// reject unknown flags. Uses Run() to test via the real dispatcher.
 func TestAllCommandsRejectUnknownFlags(t *testing.T) {
-	// Commands that should reject unknown flags
-	// Note: help and version are special and handled before flag validation
 	commands := []string{"init", "run", "ps", "clean", "upgrade", "agent", "completion"}
 
 	for _, cmd := range commands {
@@ -588,16 +535,10 @@ func TestAllCommandsRejectUnknownFlags(t *testing.T) {
 	}
 }
 
-// TestAllSubcommandsRejectUnknownFlags verifies that ALL subcommands
-// reject unknown flags. Test cases are generated from AllSubcommandPaths()
-// to ensure complete coverage - adding a new subcommand path automatically
-// adds a new test case.
 func TestAllSubcommandsRejectUnknownFlags(t *testing.T) {
 	for _, path := range AllSubcommandPaths() {
-		// generate test name from path (e.g., "agent update")
 		testName := strings.Join(path[:2], " ")
 
-		// insert --unknown-flag at position 2 (right after subcommand name)
 		args := make([]string, 0, len(path)+1)
 		args = append(args, path[:2]...)
 		args = append(args, "--unknown-flag")
@@ -647,16 +588,12 @@ func TestToShellExit(t *testing.T) {
 }
 
 func TestExitCanceled__stops_execution_chain(t *testing.T) {
-	// This test documents the expected behavior:
-	// when a function returns exitCanceled, callers should stop execution
-	// and not proceed with subsequent operations (like downloading agents)
-
 	// arrange
 	executionLog := []string{}
 
 	mockStep1 := func() int {
 		executionLog = append(executionLog, "step1")
-		return exitCanceled // user canceled
+		return exitCanceled
 	}
 
 	mockStep2 := func() int {
@@ -664,7 +601,7 @@ func TestExitCanceled__stops_execution_chain(t *testing.T) {
 		return exitOK
 	}
 
-	// act: simulate the pattern used in doInit
+	// act
 	code := mockStep1()
 	if code == exitOK {
 		mockStep2()
@@ -676,7 +613,6 @@ func TestExitCanceled__stops_execution_chain(t *testing.T) {
 		t.Fatalf("executionLog = %v, want %v", executionLog, expected)
 	}
 
-	// verify exitCanceled is non-zero (so code != exitOK works)
 	if exitCanceled == exitOK {
 		t.Error("exitCanceled must not equal exitOK")
 	}
@@ -821,13 +757,11 @@ func TestScanProjects(t *testing.T) {
 	mkProject(t, filepath.Join(root, "direct"))
 	mkProject(t, filepath.Join(root, "org", "nested"))
 
-	// depth 1 finds only the direct child
 	got := scanProjects(root, 1)
 	if len(got) != 1 || got[0] != filepath.Join(root, "direct") {
 		t.Errorf("depth 1 = %v, want [%s]", got, filepath.Join(root, "direct"))
 	}
 
-	// depth 2 also finds the nested one
 	got = scanProjects(root, 2)
 	want := []string{filepath.Join(root, "direct"), filepath.Join(root, "org", "nested")}
 	slices.Sort(got)
@@ -960,8 +894,6 @@ func TestCmdInit__warns_about_a_stale_install(t *testing.T) {
 
 func TestCmdInit__says_nothing_when_init_fails(t *testing.T) {
 	// arrange
-	// a project whose .agentbox is a plain file fails the copy, and the layout
-	// advice must not compete with the error init already printed
 	app := appWithCodexInstall(t, "codex")
 	selectCodexVersion(t, app)
 	seedSkeleton(t, app)
@@ -1124,17 +1056,12 @@ func appWithCodexPackage(t *testing.T) *App {
 	return app
 }
 
-// blockDocker keeps a test that reaches the attach path from shelling out to a
-// real docker: without it the case passes only where docker is absent, and
-// `docker exec -it` would inherit the test process's stdin.
 func blockDocker(t *testing.T) {
 	t.Helper()
 
 	t.Setenv("PATH", t.TempDir())
 }
 
-// denyConfirm leaves stdin at EOF, which confirmAction reads as "no" rather than
-// auto-confirming.
 func denyConfirm(t *testing.T) {
 	t.Helper()
 

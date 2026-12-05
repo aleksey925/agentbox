@@ -152,7 +152,6 @@ func TestDiscoverComposeFiles__core_with_presets(t *testing.T) {
 	if err != nil {
 		t.Fatalf("unexpected error: %v", err)
 	}
-	// expected order: core first, then alphabetically, local.yml last
 	expected := []string{
 		filepath.Join(agentboxDir, "core.v1.yml"),
 		filepath.Join(agentboxDir, "go.v1.yml"),
@@ -176,7 +175,6 @@ func TestDiscoverComposeFiles__preset_removed__still_works(t *testing.T) {
 	if err := os.MkdirAll(agentboxDir, 0o755); err != nil {
 		t.Fatal(err)
 	}
-	// only core and local, no presets — simulates user deleting preset files
 	for _, name := range []string{"core.v1.yml", "local.yml"} {
 		if err := os.WriteFile(filepath.Join(agentboxDir, name), []byte(""), 0o644); err != nil {
 			t.Fatal(err)
@@ -269,11 +267,9 @@ func TestDiscoverComposeFiles__ignores_non_yml_files(t *testing.T) {
 	if err := os.MkdirAll(agentboxDir, 0o755); err != nil {
 		t.Fatal(err)
 	}
-	// yml files
 	if err := os.WriteFile(filepath.Join(agentboxDir, "core.v1.yml"), []byte(""), 0o644); err != nil {
 		t.Fatal(err)
 	}
-	// non-yml files should be ignored
 	if err := os.WriteFile(filepath.Join(agentboxDir, "Dockerfile.agentbox"), []byte(""), 0o644); err != nil {
 		t.Fatal(err)
 	}
@@ -425,8 +421,6 @@ func TestBuildExecArgs__no_working_dir(t *testing.T) {
 }
 
 func TestBuildExecArgs__dash_prefixed_id_lands_after_terminator(t *testing.T) {
-	// a containerID starting with "-" must never precede "--", or docker would
-	// read it as a flag (e.g. --privileged) instead of the target container.
 	// act
 	args := buildExecArgs("--privileged", "")
 
@@ -506,10 +500,9 @@ func TestBuildRunEnv__preserves_inherited_env(t *testing.T) {
 }
 
 func TestSharedVolumes__match_templates(t *testing.T) {
-	// arrange — gather external volumes declared across core + all preset templates
+	// arrange
 	contents := gatherTemplateContents(t)
 
-	// pattern matches: name: volume-name followed by external: true
 	re := regexp.MustCompile(`name:\s*(\S+)\s+external:\s*true`)
 	var externalVolumes []string
 	for _, content := range contents {
@@ -522,8 +515,7 @@ func TestSharedVolumes__match_templates(t *testing.T) {
 		t.Fatal("no external volumes found in templates")
 	}
 
-	// act & assert — SharedVolumes and declared external volumes must match exactly,
-	// so every shared volume is created (EnsureSharedVolumes) and none is orphaned.
+	// act & assert
 	sharedSet := make(map[string]bool)
 	for _, v := range SharedVolumes {
 		sharedSet[v] = true
@@ -543,25 +535,18 @@ func TestSharedVolumes__match_templates(t *testing.T) {
 }
 
 func TestDockerfile_precreates_named_volume_mountpoints(t *testing.T) {
-	// a fresh named volume mounted on a path absent from the image is root-owned,
-	// so the non-root box user could not write it; every named-volume mount target
-	// in a template must be pre-created in the Dockerfile.
 	dockerfile, err := skeleton.GetEmbeddedDockerfile()
 	if err != nil {
 		t.Fatalf("GetEmbeddedDockerfile error: %v", err)
 	}
 	df := string(dockerfile.Content)
 
-	// the mountpoint must be created AS box (after `USER box`), or the volume root
-	// inherits root ownership and the non-root agent can't write it.
 	userBox := strings.Index(df, "USER box")
 	if userBox < 0 {
 		t.Fatal("Dockerfile must drop to the non-root box user")
 	}
 	asBox := df[userBox:]
 
-	// service volume entries that reference a named volume: "- <name>:<target>",
-	// where <name> is a bare identifier (bind mounts start with ~, ., / or $).
 	re := regexp.MustCompile(`(?m)^\s*-\s+([a-z][a-z0-9-]*):(/\S+)`)
 	for _, content := range gatherTemplateContents(t) {
 		for _, m := range re.FindAllStringSubmatch(content, -1) {

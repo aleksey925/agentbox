@@ -19,10 +19,6 @@ type Agent interface {
 	BinaryName() string
 }
 
-// installVerifier lets an agent reject a version directory that exists but was
-// written by an older layout - an upstream package that gained files the
-// previous release did not ship. Other agents don't need it: for them the
-// directory existing is proof enough.
 type installVerifier interface {
 	IsInstalled(destDir string) bool
 }
@@ -48,8 +44,6 @@ func AllAgentNames() []string {
 	return []string{"claude", "copilot", "codex", "cursor", "opencode", "pi", "ralphex"}
 }
 
-// agentConfigDirs maps agent name to its config directories (relative to $HOME).
-// Most agents use simple format (.claude), but opencode and ralphex use XDG paths.
 var agentConfigDirs = map[string][]string{
 	"claude":   {".claude"},
 	"copilot":  {".copilot"},
@@ -60,8 +54,6 @@ var agentConfigDirs = map[string][]string{
 	"ralphex":  {".config/ralphex"},
 }
 
-// AgentConfigDirs returns all config directory paths (relative to $HOME) for all agents.
-// Used by CLI to create directories before Docker mounts them.
 func AgentConfigDirs() []string {
 	var dirs []string
 	for _, name := range AllAgentNames() {
@@ -70,11 +62,6 @@ func AgentConfigDirs() []string {
 	return dirs
 }
 
-// SuggestedFlags returns per-agent launch flags to seed the flags file with
-// (~/.agentbox/flags/agent-flags), written as commented-out lines. It is the
-// hook for shipping recommended defaults later, but is intentionally empty for
-// every agent now: out of the box agentbox imposes no flags, so cautious users
-// are never surprised by an agent running in a permissive mode they didn't pick.
 func SuggestedFlags() map[string]string {
 	return map[string]string{
 		"claude":   "",
@@ -87,7 +74,6 @@ func SuggestedFlags() map[string]string {
 	}
 }
 
-// AgentDescriptions returns short descriptions for all agents.
 func AgentDescriptions() map[string]string {
 	return map[string]string{
 		"claude":   "Claude Code by Anthropic",
