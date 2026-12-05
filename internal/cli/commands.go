@@ -25,14 +25,12 @@ import (
 	"github.com/charmbracelet/huh"
 )
 
-// exit codes
 const (
 	exitOK       = 0
 	exitError    = 1
-	exitCanceled = -1 // user canceled operation, exit gracefully
+	exitCanceled = -1
 )
 
-// toShellExit converts internal exit codes to shell-compatible codes.
 func toShellExit(code int) int {
 	if code == exitCanceled {
 		return exitOK
@@ -118,7 +116,6 @@ With --force, existing skeleton is deleted and recreated after confirmation.
 		return code
 	}
 
-	// parse --force flag
 	force := false
 	for _, arg := range args {
 		if arg == "-f" || arg == "--force" {
@@ -134,24 +131,20 @@ With --force, existing skeleton is deleted and recreated after confirmation.
 
 	manager := skeleton.NewManager(paths)
 
-	// get previously enabled presets BEFORE any changes (for pre-selection in TUI)
 	previousPresets, _ := manager.GetEnabledPresets()
 
-	// check if skeleton already exists
 	if skeleton.HasRealFiles(paths.SkeletonDir) && !force {
 		fmt.Println("Skeleton already exists at ~/.agentbox/skeleton/")
 		fmt.Println("Use --force to recreate it, or remove/move manually.")
 		return 1
 	}
 
-	// run preset selection with pre-selected presets
 	selectedPresets, canceled := a.selectPresets(paths.HomeDir, previousPresets)
 	if canceled {
 		fmt.Println("Canceled")
 		return 0
 	}
 
-	// create new skeleton (only after user confirmation via TUI)
 	if err := manager.CreateSkeleton(selectedPresets); err != nil {
 		fmt.Fprintf(os.Stderr, "Error creating skeleton: %v\n", err)
 		return 1
@@ -187,13 +180,10 @@ func (a *App) doInit() int {
 
 	manager := skeleton.NewManager(paths)
 
-	// create skeleton if missing
 	if code := a.ensureSkeletonReady(paths, manager); code != exitOK {
 		return code
 	}
 
-	// only guard a working config: an empty or local.yml-only .agentbox/ is not
-	// something the user would mind reseeding, and CopyToProject keeps local.yml.
 	agentboxDir := filepath.Join(cwd, ".agentbox")
 	if skeleton.ProjectInitialized(agentboxDir) {
 		fmt.Println("Warning: .agentbox/ already exists and will be overwritten (except local.yml)")
@@ -203,14 +193,10 @@ func (a *App) doInit() int {
 		}
 	}
 
-	// a pre-existing local.yml is kept as is and silently customizes the sandbox
-	// (extra mounts, env) - in a freshly cloned repo it may come from the repo
-	// author, not the user, so point at it explicitly.
 	localYmlPath := filepath.Join(agentboxDir, "local.yml")
 	_, localYmlErr := os.Lstat(localYmlPath)
 	keptLocalYml := localYmlErr == nil
 
-	// copy skeleton to project
 	copiedFiles, err := manager.CopyToProject(cwd)
 	if err != nil {
 		fmt.Fprintf(os.Stderr, "Error copying skeleton to project: %v\n", err)
@@ -246,9 +232,6 @@ func (a *App) doInit() int {
 	return 0
 }
 
-// ensureSkeletonReady creates the skeleton if missing, and refuses to seed a
-// project from a stale one: init must not produce a project the run gate would
-// immediately reject.
 func (a *App) ensureSkeletonReady(paths *config.Paths, manager *skeleton.Manager) int {
 	if !paths.SkeletonExists() {
 		return a.createInitialSkeleton(paths, manager)
@@ -343,14 +326,12 @@ func shouldSelect(det skeleton.DetectionResult, preSelectedSet map[string]bool) 
 func (s *presetSelectState) buildOptions() []huh.Option[string] {
 	options := make([]huh.Option[string], 0, len(s.detections))
 
-	// selected items first
 	for _, det := range s.detections {
 		if s.selectedSet[det.Preset.TemplateName] {
 			opt := huh.NewOption(s.labels[det.Preset.TemplateName], det.Preset.TemplateName).Selected(true)
 			options = append(options, opt)
 		}
 	}
-	// then unselected
 	for _, det := range s.detections {
 		if !s.selectedSet[det.Preset.TemplateName] {
 			opt := huh.NewOption(s.labels[det.Preset.TemplateName], det.Preset.TemplateName)
@@ -377,8 +358,6 @@ func (s *presetSelectState) printSelection(selected []string) {
 	fmt.Println()
 }
 
-// selectPresets shows interactive preset selection UI.
-// Returns selected presets and canceled flag (true if user pressed Ctrl+C).
 func (a *App) selectPresets(homeDir string, preSelected []string) ([]string, bool) {
 	state := newPresetSelectState(homeDir, preSelected)
 
@@ -429,7 +408,6 @@ func (a *App) confirmAction(prompt string) bool {
 	reader := bufio.NewReader(os.Stdin)
 	answer, err := reader.ReadString('\n')
 	if err != nil {
-		// EOF or read error - don't auto-confirm
 		return false
 	}
 	answer = strings.TrimSpace(strings.ToLower(answer))
@@ -477,8 +455,6 @@ otherwise it starts a new one.
 		return code
 	}
 
-	// above every exit below, so attaching to a container that is already up warns
-	// too - the install path further down is only reached when a new one starts
 	a.warnStaleLayouts(agents.AllAgentNames())
 
 	opts := a.parseRunFlags(args)
@@ -493,7 +469,6 @@ otherwise it starts a new one.
 		return a.attachToContainer(opts.container)
 	}
 
-	// --build implies --new: a live container can't pick up a freshly built image
 	if !opts.forceNew && !opts.build {
 		containers, err := docker.ListContainers(cwd, false)
 		if err != nil {
@@ -513,7 +488,6 @@ func (a *App) startNewContainer(cwd string, opts runOptions) int {
 		return toShellExit(code)
 	}
 
-	// ensure shared volumes exist (prevents "volume created for different project" warning)
 	if err := docker.EnsureSharedVolumes(); err != nil {
 		fmt.Fprintf(os.Stderr, "Error creating shared volumes: %v\n", err)
 		return 1
@@ -542,8 +516,6 @@ func (a *App) startNewContainer(cwd string, opts runOptions) int {
 	return 0
 }
 
-// parseRunFlags parses run command flags.
-// Assumes validation was already done by RejectUnknownFlagsWithAllowed.
 func (a *App) parseRunFlags(args []string) runOptions {
 	var opts runOptions
 	for i := 0; i < len(args); i++ {
@@ -613,10 +585,6 @@ func (a *App) ensureProjectReady(cwd string) int {
 	return 0
 }
 
-// checkConfigVersion fails loudly when a project's sandbox config does not match
-// the schema this binary ships. Migration is explicit (CLAUDE.md "Updates are
-// explicit"): the new binary cannot run an old compose, so it refuses and points
-// at 'agentbox upgrade' instead of silently mounting a mismatched sandbox.
 func checkConfigVersion(agentboxDir string) int {
 	status, err := skeleton.CheckVersion(agentboxDir)
 	if err != nil {
@@ -677,8 +645,6 @@ Use "agentbox agent <command> --help" for more information about a command.
 	}
 
 	a.showAgentStatus(manager)
-	// the table compares versions, so an install this binary rejects still renders
-	// as "up to date" - the warning is what tells them apart
 	a.warnStaleLayouts(agents.AllAgentNames())
 	return exitOK
 }
@@ -750,7 +716,6 @@ Examples:
 		return 1
 	}
 
-	// all remaining args are agent names (flags already validated)
 	agentsToUpdate := args
 
 	fmt.Println("Updating agents...")
@@ -775,7 +740,6 @@ Examples:
 		}
 	}
 
-	// cleanup old versions
 	totalRemoved := 0
 	for _, name := range agents.AllAgentNames() {
 		removed, _ := manager.Cleanup(name)
@@ -901,16 +865,12 @@ Examples:
 	return openInEditor(flagsFile)
 }
 
-// openInEditor opens path in the user's editor, resolved from $VISUAL, then
-// $EDITOR, then vi. The editor value may contain arguments (e.g. "code --wait").
 func openInEditor(path string) int {
 	editor := os.Getenv("VISUAL")
 	if editor == "" {
 		editor = os.Getenv("EDITOR")
 	}
 
-	// strings.Fields handles both unset and whitespace-only env values: an empty
-	// result falls back to vi, so parts[0] below never indexes an empty slice.
 	parts := strings.Fields(editor)
 	if len(parts) == 0 {
 		parts = []string{"vi"}
@@ -1080,8 +1040,6 @@ Examples:
 		return 1
 	}
 
-	// upgrade derives presets from the existing skeleton; regenerating from a
-	// missing one would silently drop every project's presets on reseed.
 	if !paths.SkeletonExists() {
 		fmt.Fprintln(os.Stderr, "Error: no skeleton found. Run 'agentbox init skeleton' first.")
 		return exitError
@@ -1094,7 +1052,6 @@ Examples:
 	return a.upgradeScan(manager, scanPath, depth)
 }
 
-// parseUpgradeArgs extracts the optional scan path and --depth value.
 func parseUpgradeArgs(args []string) (path string, depth, code int) {
 	depth = defaultScanDepth
 	depthGiven := false
@@ -1113,8 +1070,6 @@ func parseUpgradeArgs(args []string) (path string, depth, code int) {
 			depth, depthGiven = d, true
 			i++
 		case strings.HasPrefix(args[i], "-"):
-			// --depth is consumed above; any other flag is rejected upstream, so a
-			// flag-shaped token reaching here is never a path - skip it.
 		case path != "":
 			fmt.Fprintln(os.Stderr, "Error: upgrade takes at most one path")
 			return "", 0, exitError
@@ -1129,8 +1084,6 @@ func parseUpgradeArgs(args []string) (path string, depth, code int) {
 	return path, depth, exitOK
 }
 
-// upgradeCurrentProject reseeds the cwd project and rebuilds its image so it is
-// immediately runnable, without disturbing other projects' images.
 func (a *App) upgradeCurrentProject(manager *skeleton.Manager) int {
 	cwd, err := os.Getwd()
 	if err != nil {
@@ -1167,8 +1120,6 @@ func (a *App) upgradeCurrentProject(manager *skeleton.Manager) int {
 	return 0
 }
 
-// upgradeScan reseeds every project found under root and drops the shared image
-// so each rebuilds lazily on its next run.
 func (a *App) upgradeScan(manager *skeleton.Manager, root string, depth int) int {
 	if fi, err := os.Stat(root); err != nil || !fi.IsDir() {
 		fmt.Fprintf(os.Stderr, "Error: %s is not a directory\n", root)
@@ -1203,8 +1154,6 @@ func (a *App) upgradeScan(manager *skeleton.Manager, root string, depth int) int
 	return 0
 }
 
-// ensureMaskDirsFile seeds the project's masked-dirs file when absent, with the
-// detected host-built directories pre-activated. An existing file is preserved.
 func ensureMaskDirsFile(projectDir string) error {
 	path := filepath.Join(projectDir, ".agentbox", "masked-dirs")
 	if err := maskdirs.EnsureFile(path, maskdirs.DetectMaskDirs(projectDir)); err != nil {
@@ -1241,9 +1190,6 @@ func buildProjectImage(cwd string) error {
 	return nil
 }
 
-// scanProjects walks root up to maxDepth levels deep and returns directories that
-// are initialized agentbox projects. It does not descend into a found project,
-// follow symlinks, or enter hidden directories.
 func scanProjects(root string, maxDepth int) []string {
 	var projects []string
 	var walk func(dir string, depth int)
@@ -1283,9 +1229,6 @@ func createMiseTomlIfNotExists(projectDir string) error {
 	return nil
 }
 
-// warnStaleLayouts is advisory: it reads `current` and stats a couple of files,
-// changes nothing, and never changes an exit code - so a manager it cannot build
-// is a skipped warning, not a refused launch.
 func (a *App) warnStaleLayouts(names []string) {
 	manager, err := a.AgentManager()
 	if err != nil {
@@ -1347,8 +1290,6 @@ func ensureAgentConfigs() error {
 		return fmt.Errorf("get home dir: %w", err)
 	}
 
-	// create ~/.claude.sandbox.json if not exists (prevents Docker from creating it as directory)
-	// sandbox uses separate config to avoid conflicts with host's ~/.claude.json
 	claudeSandboxJSON := filepath.Join(home, ".claude.sandbox.json")
 	if _, err := os.Stat(claudeSandboxJSON); os.IsNotExist(err) {
 		if err := os.WriteFile(claudeSandboxJSON, []byte("{}"), 0o644); err != nil {
@@ -1356,8 +1297,6 @@ func ensureAgentConfigs() error {
 		}
 	}
 
-	// create ~/.gitconfig if not exists (prevents Docker from creating it as directory)
-	// if user has global git config, this file already exists; otherwise create empty placeholder
 	gitconfig := filepath.Join(home, ".gitconfig")
 	if _, err := os.Stat(gitconfig); os.IsNotExist(err) {
 		if err := os.WriteFile(gitconfig, []byte{}, 0o644); err != nil {
@@ -1365,7 +1304,6 @@ func ensureAgentConfigs() error {
 		}
 	}
 
-	// create config directories if not exist
 	for _, dirName := range agents.AgentConfigDirs() {
 		dir := filepath.Join(home, dirName)
 		if err := os.MkdirAll(dir, 0o755); err != nil {
@@ -1377,9 +1315,6 @@ func ensureAgentConfigs() error {
 }
 
 const githubRepo = "aleksey925/agentbox"
-
-// Note: cmdSelf is not used directly - "self" command requires subcommand
-// The help is shown via dispatcher when no subcommand is provided
 
 func (a *App) cmdSelfUpdate(args []string) int {
 	if hasHelpFlag(args) {
@@ -1485,7 +1420,6 @@ Examples:
 	}
 
 	if err := copyFile(newBinaryPath, execPath); err != nil {
-		// restore backup
 		_ = os.Rename(backupPath, execPath)
 		fmt.Fprintf(os.Stderr, "Error replacing binary: %v\n", err)
 		return 1
@@ -1652,7 +1586,6 @@ func fetchLatestVersion() (string, error) {
 
 const httpTimeout = 30 * time.Second
 
-// httpGet performs a GET request with standard timeout.
 func httpGet(url string) (resp *http.Response, cancel context.CancelFunc, err error) {
 	return httpGetWithTimeout(url, httpTimeout)
 }

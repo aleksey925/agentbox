@@ -146,8 +146,6 @@ func TestCodexAgent_Download__accepts_an_archive_that_ships_the_same_entrypoint_
 
 func TestCodexAgent_Download__non_executable_entrypoint(t *testing.T) {
 	// arrange
-	// the extractor takes the mode from the archive, so a release that ships
-	// bin/codex without an execute bit must be rejected, not installed
 	agent := newCodexAgent(t)
 	entries := codexBundleEntries()
 	for i := range entries {
@@ -333,7 +331,6 @@ func codexRequiredFiles(agent *CodexAgent) []string {
 	return []string{agent.entrypointTarget(), codexPackageManifest}
 }
 
-// seedCodexPackage writes the minimal layout IsInstalled accepts into dir.
 func seedCodexPackage(t *testing.T, agent *CodexAgent, dir string) {
 	t.Helper()
 
@@ -364,8 +361,6 @@ func removeCodexFile(t *testing.T, dir, name string) {
 	}
 }
 
-// listTree lists every non-directory under dir by slash path, a symlink as
-// "name -> target".
 func listTree(t *testing.T, dir string) []string {
 	t.Helper()
 
@@ -400,8 +395,6 @@ func codexChecksums(agent *CodexAgent, archive []byte) string {
 	return fmt.Sprintf("%s  %s\n", hex.EncodeToString(sum[:]), codexAssetName(agent))
 }
 
-// serveCodexBundle publishes entries as the release's package asset and returns
-// the version directory to install into.
 func serveCodexBundle(t *testing.T, agent *CodexAgent, entries []codexPackageEntry) string {
 	t.Helper()
 
@@ -444,8 +437,6 @@ func codexDirEntry(name string) codexPackageEntry {
 	return codexPackageEntry{name: name, isDir: true, mode: 0o755}
 }
 
-// codexBundleEntries mirrors the real rust-v0.147.0 package asset, directory
-// headers included; later releases add more under codex-resources/.
 func codexBundleEntries() []codexPackageEntry {
 	return []codexPackageEntry{
 		codexDirEntry("bin"),

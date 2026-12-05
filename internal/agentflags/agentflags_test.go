@@ -14,7 +14,7 @@ func TestDefaultFileContent__imposes_no_flags(t *testing.T) {
 	// act
 	content := string(DefaultFileContent())
 
-	// assert - every non-blank line is a comment, so nothing is imposed
+	// assert
 	for line := range strings.SplitSeq(content, "\n") {
 		trimmed := strings.TrimSpace(line)
 		if trimmed == "" {

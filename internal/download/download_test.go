@@ -56,7 +56,7 @@ func TestDownloadAndExtractTarGz(t *testing.T) {
 }
 
 func TestDownloadAndExtractTarGz__rejects_oversize(t *testing.T) {
-	// arrange — lower the cap so a small archive trips it without a multi-GB file.
+	// arrange
 	original := MaxArtifactBytes
 	MaxArtifactBytes = 1024
 	defer func() { MaxArtifactBytes = original }()
@@ -296,8 +296,6 @@ func TestDownloadAndExtractTarGzAll__keeps_layout_without_stripping(t *testing.T
 
 func TestDownloadAndExtractTarGzAll__rejects_escaping_path(t *testing.T) {
 	// arrange
-	// codex extracts with no stripping, so an entry name reaches the destination
-	// path verbatim and the containment check is all that keeps it inside destDir
 	tarGzData := createMultiFileTarGz(t, []tarFile{
 		{name: "../evil", content: []byte("x"), mode: 0o644},
 	})
@@ -401,8 +399,7 @@ func TestDownloadAndExtractTarGzAll__rejects_escaping_symlink(t *testing.T) {
 }
 
 func TestDownloadAndExtractTarGzAll__rejects_absolute_symlink(t *testing.T) {
-	// arrange — absolute targets bypass the join-based prefix check, so they
-	// must be rejected explicitly.
+	// arrange
 	tarGzData := createMultiFileTarGz(t, []tarFile{
 		{name: "pkg/", isDir: true},
 		{name: "pkg/leak", rawType: tar.TypeSymlink, linkname: "/etc/passwd"},
@@ -428,10 +425,7 @@ func TestDownloadAndExtractTarGzAll__rejects_absolute_symlink(t *testing.T) {
 }
 
 func TestDownloadAndExtractTarGzAll__rejects_write_through_a_symlinked_parent(t *testing.T) {
-	// arrange — every entry passes the lexical checks on its own: `x/up -> ..`
-	// resolves to destDir, and `x/up/esc -> ..` resolves to destDir/x. But
-	// `x/up` really *is* destDir, so `esc` lands as destDir/esc pointing at
-	// destDir's parent, and the file below it is written outside.
+	// arrange
 	tarGzData := createMultiFileTarGz(t, []tarFile{
 		{name: "pkg/", isDir: true},
 		{name: "pkg/x/", isDir: true},
@@ -460,9 +454,7 @@ func TestDownloadAndExtractTarGzAll__rejects_write_through_a_symlinked_parent(t 
 }
 
 func TestDownloadAndExtractTarGzAll__rejects_a_file_overwriting_an_escaping_symlink(t *testing.T) {
-	// arrange — `leak -> x/up/../evil` cleans to destDir/x/evil lexically, so the
-	// target check passes, but `x/up` is a link to destDir, so it really points at
-	// destDir's parent. The regular entry of the same name is then written through it.
+	// arrange
 	tarGzData := createMultiFileTarGz(t, []tarFile{
 		{name: "pkg/", isDir: true},
 		{name: "pkg/x/", isDir: true},
@@ -491,10 +483,7 @@ func TestDownloadAndExtractTarGzAll__rejects_a_file_overwriting_an_escaping_syml
 }
 
 func TestDownloadAndExtractTarGzAll__rejects_a_symlink_escaping_through_a_symlinked_parent(t *testing.T) {
-	// arrange — `leak -> x/up/../evil` cleans to destDir/x/evil, so the lexical
-	// target check passes, but `x/up` is a link to destDir, so the stored link
-	// really resolves to destDir's parent. Nothing writes through it here: the
-	// escaping link itself must not survive extraction.
+	// arrange
 	tarGzData := createMultiFileTarGz(t, []tarFile{
 		{name: "pkg/", isDir: true},
 		{name: "pkg/x/", isDir: true},
@@ -522,9 +511,7 @@ func TestDownloadAndExtractTarGzAll__rejects_a_symlink_escaping_through_a_symlin
 }
 
 func TestDownloadAndExtractTarGzAll__rejects_a_symlinked_parent_shipped_after_the_link(t *testing.T) {
-	// arrange — same escape with the entries swapped: when `leak` is created
-	// `x/up` does not exist yet, so the link is still dangling and only the
-	// finished tree shows where it points.
+	// arrange
 	tarGzData := createMultiFileTarGz(t, []tarFile{
 		{name: "pkg/", isDir: true},
 		{name: "pkg/leak", rawType: tar.TypeSymlink, linkname: "x/up/../evil"},
@@ -552,8 +539,7 @@ func TestDownloadAndExtractTarGzAll__rejects_a_symlinked_parent_shipped_after_th
 }
 
 func TestDownloadAndExtractTarGzAll__removes_an_escaping_symlink_when_a_later_entry_fails(t *testing.T) {
-	// arrange — the same escape, followed by an entry the extractor rejects, so
-	// the tar loop aborts before the tree is complete.
+	// arrange
 	tarGzData := createMultiFileTarGz(t, []tarFile{
 		{name: "pkg/", isDir: true},
 		{name: "pkg/x/", isDir: true},
@@ -616,8 +602,7 @@ func TestDownloadAndExtractTarGzAll__allows_internal_symlink(t *testing.T) {
 }
 
 func TestDownloadAndExtractTarGzAll__allows_a_symlink_climbing_to_a_sibling_directory(t *testing.T) {
-	// arrange — the `bin/x -> ../lib/x` shape vendor bundles use, with the target
-	// shipped after the link so it is dangling at creation time.
+	// arrange
 	tarGzData := createMultiFileTarGz(t, []tarFile{
 		{name: "pkg/", isDir: true},
 		{name: "pkg/bin/", isDir: true},
@@ -680,8 +665,7 @@ func TestDownloadAndExtractTarGzAll__allows_a_symlink_to_a_target_the_archive_ne
 }
 
 func TestDownloadAndExtractTarGzAll__rejects_hardlink(t *testing.T) {
-	// arrange — hard links aren't expected in upstream archives, extractor
-	// must fail loudly rather than silently skip and produce a broken install.
+	// arrange
 	tarGzData := createMultiFileTarGz(t, []tarFile{
 		{name: "pkg/", isDir: true},
 		{name: "pkg/real", content: []byte("hi"), mode: 0o644},
@@ -705,8 +689,7 @@ func TestDownloadAndExtractTarGzAll__rejects_hardlink(t *testing.T) {
 }
 
 func TestDownloadAndExtractTarGzAll__skips_a_pax_global_header(t *testing.T) {
-	// arrange — a global header is a single-component name, so stripping hides it;
-	// codex extracts with no stripping and the entry reaches the extractor.
+	// arrange
 	tarGzData := createMultiFileTarGz(t, []tarFile{
 		{name: "pax_global_header", rawType: tar.TypeXGlobalHeader},
 		{name: "bin/codex", content: []byte("hi"), mode: 0o755},
@@ -735,7 +718,7 @@ func TestDownloadAndExtractTarGzAll__skips_a_pax_global_header(t *testing.T) {
 }
 
 func TestDownloadAndExtractTarGzAll__strips_setuid(t *testing.T) {
-	// arrange — archive declares mode with setuid bit; extractor must strip it.
+	// arrange
 	tarGzData := createMultiFileTarGz(t, []tarFile{
 		{name: "pkg/", isDir: true},
 		{name: "pkg/bin", content: []byte("x"), mode: 0o4755},
@@ -771,7 +754,7 @@ type tarFile struct {
 	content  []byte
 	mode     int64
 	isDir    bool
-	rawType  byte // overrides regular-file default; required for symlinks, hard links, etc.
+	rawType  byte
 	linkname string
 }
 

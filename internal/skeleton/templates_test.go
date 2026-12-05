@@ -106,7 +106,6 @@ func TestGetEmbeddedComposeTemplates(t *testing.T) {
 		t.Error("expected at least one template")
 	}
 
-	// check that core template exists
 	var hasCoreTemplate bool
 	for _, tmpl := range templates {
 		if tmpl.Name == "core" {
@@ -203,8 +202,6 @@ func TestCoreYml_agent_config_volumes(t *testing.T) {
 
 	// act & assert
 	for _, configDir := range agents.AgentConfigDirs() {
-		// expected format: ~/{configDir}/:/home/box/{configDir}/
-		// configDir can be ".claude" or ".config/opencode" (XDG paths)
 		expectedMount := "~/" + configDir + "/:/home/box/" + configDir + "/"
 		if !strings.Contains(coreContent, expectedMount) {
 			t.Errorf("core template missing volume mount for %s (expected %q)", configDir, expectedMount)
@@ -271,7 +268,6 @@ func TestDockerfile_agent_launchers(t *testing.T) {
 
 	// act & assert
 	for _, name := range agents.AllAgentNames() {
-		// check launcher script exists: > /usr/local/bin/{agent}
 		expectedLauncher := "> /usr/local/bin/" + name
 		if !strings.Contains(content, expectedLauncher) {
 			t.Errorf("Dockerfile missing launcher script for %s (expected %q)", name, expectedLauncher)

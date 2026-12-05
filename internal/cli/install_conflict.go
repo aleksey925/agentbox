@@ -7,8 +7,6 @@ import (
 	"strings"
 )
 
-// resolvedExecPath returns the canonical path of the running binary, following
-// symlinks — Homebrew symlinks its bin entry into the versioned Cellar directory.
 func resolvedExecPath() (string, error) {
 	execPath, err := os.Executable()
 	if err != nil {
@@ -21,16 +19,11 @@ func resolvedExecPath() (string, error) {
 	return resolved, nil
 }
 
-// isHomebrewManaged reports whether the binary at path is managed by Homebrew.
-// Homebrew keeps the real binary under a versioned Cellar directory and symlinks
-// it onto PATH, so the resolved path always contains a /Cellar/ segment.
 func isHomebrewManaged(path string) bool {
 	sep := string(filepath.Separator)
 	return strings.Contains(path, sep+"Cellar"+sep)
 }
 
-// duplicateBinaries returns canonical paths of every other agentbox executable
-// found on PATH, excluding the currently running one.
 func duplicateBinaries(current string) []string {
 	entries := filepath.SplitList(os.Getenv("PATH"))
 	seen := map[string]bool{current: true}
@@ -49,9 +42,6 @@ func duplicateBinaries(current string) []string {
 	return dups
 }
 
-// guardHomebrewManaged blocks self-management when the binary was installed via
-// Homebrew; updating or removing it outside brew would desync brew's state.
-// Returns true if the caller must abort.
 func guardHomebrewManaged(brewCmd string) bool {
 	path, err := resolvedExecPath()
 	if err != nil {
@@ -64,8 +54,6 @@ func guardHomebrewManaged(brewCmd string) bool {
 	return true
 }
 
-// warnDuplicateInstalls prints a warning when several agentbox binaries shadow
-// each other on PATH, since the one that runs then depends on PATH order.
 func warnDuplicateInstalls() {
 	current, err := resolvedExecPath()
 	if err != nil {

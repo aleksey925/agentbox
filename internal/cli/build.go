@@ -7,20 +7,15 @@ import (
 
 const shortHashLen = 7
 
-// BuildInfo describes the binary's identity (semver + VCS hash).
-// Version must be bare semver without "v" prefix; Commit must be a short hash or empty.
 type BuildInfo struct {
 	Version string
 	Commit  string
 }
 
-// NewBuildInfo creates a BuildInfo with the given version and the commit hash
-// auto-extracted from Go VCS build settings.
 func NewBuildInfo(version string) BuildInfo {
 	return BuildInfo{Version: version, Commit: vcsRevision()}
 }
 
-// Display returns "x.y.z (hash)" or "x.y.z" if Commit is empty.
 func (b BuildInfo) Display() string {
 	if b.Commit == "" {
 		return b.Version

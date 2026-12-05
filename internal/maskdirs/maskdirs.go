@@ -1,12 +1,3 @@
-// Package maskdirs manages the user-editable file that lists project
-// sub-directories to hide from the sandbox.
-//
-// Each listed directory is replaced inside the container by its own isolated,
-// initially-empty Docker volume; the host directory is never mounted. The file
-// lives in .agentbox/ (mounted read-only into the container, so the agent
-// cannot edit it and un-mask itself) and is generated, not a skeleton template,
-// because its content depends on per-project detection - see CLAUDE.md
-// "Masking project sub-directories".
 package maskdirs
 
 import (
@@ -18,11 +9,6 @@ import (
 	"strings"
 )
 
-// candidateNames are the directory names auto-detected at the project root and
-// one level deep, written active when found. They are host-built artifacts that
-// break inside the Linux container. A build artifact a lockfile regenerates
-// (Go's vendor/) is deliberately excluded - see CLAUDE.md "Masking project
-// sub-directories".
 var candidateNames = []string{".venv", "venv", ".tox", "node_modules"}
 
 const fileHeader = `# Project sub-directories to hide from the sandbox.
@@ -38,11 +24,6 @@ const fileHeader = `# Project sub-directories to hide from the sandbox.
 
 `
 
-// DetectMaskDirs returns the sorted relative paths of maskable directories
-// found in the project: the candidate names at the root, plus the same names
-// inside direct sub-directories (one level deep). It skips .agentbox and .git,
-// and does not descend into a dir already masked at the root (a candidate name)
-// - its contents live inside that mask, so a nested entry would be redundant.
 func DetectMaskDirs(projectDir string) []string {
 	noDescend := map[string]bool{".agentbox": true, ".git": true}
 	for _, name := range candidateNames {
@@ -76,9 +57,6 @@ func DetectMaskDirs(projectDir string) []string {
 	return found
 }
 
-// DefaultFileContent renders the seed content. Detected directories are written
-// as active lines; the remaining candidate names are written as commented
-// examples so the user sees what else is available.
 func DefaultFileContent(detected []string) []byte {
 	var b strings.Builder
 	b.WriteString(fileHeader)
@@ -98,8 +76,6 @@ func DefaultFileContent(detected []string) []byte {
 	return []byte(b.String())
 }
 
-// EnsureFile creates the file with default content if it does not exist. An
-// existing file is left untouched - it is owned by the user.
 func EnsureFile(path string, detected []string) error {
 	if _, err := os.Stat(path); err == nil {
 		return nil
@@ -114,8 +90,6 @@ func EnsureFile(path string, detected []string) error {
 	return nil
 }
 
-// ParseFile returns the non-blank, non-comment lines of the file, trimmed. A
-// missing file returns (nil, nil).
 func ParseFile(path string) ([]string, error) {
 	f, err := os.Open(path) // #nosec G304 -- path is a fixed name under the project's .agentbox
 	if err != nil {

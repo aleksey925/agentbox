@@ -15,10 +15,7 @@ import (
 const codexReleaseBaseURL = "https://github.com/openai/codex/releases/download"
 
 const (
-	// codexBundleBinDir is where the package archive keeps its executables,
-	// relative to the archive root.
-	codexBundleBinDir = "bin"
-	// codexPackageManifest marks the directory above bin/ as a codex package.
+	codexBundleBinDir    = "bin"
 	codexPackageManifest = "codex-package.json"
 )
 
@@ -48,14 +45,9 @@ func (c *CodexAgent) FetchLatestVersion(ctx context.Context) (string, error) {
 	if err != nil {
 		return "", fmt.Errorf("fetch github tag: %w", err)
 	}
-	// tag format: rust-v0.77.0
 	return strings.TrimPrefix(tag, "rust-v"), nil
 }
 
-// IsInstalled states the layout Download produces: the vendor package kept
-// whole, plus the entrypoint link the launcher execs. It rejects the layouts
-// agentbox installed before, which have no package manifest and so cannot
-// start the codex background server.
 func (c *CodexAgent) IsInstalled(destDir string) bool {
 	manifest, err := os.Lstat(filepath.Join(destDir, codexPackageManifest))
 	if err != nil || !manifest.Mode().IsRegular() {
@@ -85,7 +77,6 @@ func (c *CodexAgent) rustArch() string {
 }
 
 func (c *CodexAgent) Download(ctx context.Context, version, destDir string, progress func(downloaded, total int64)) error {
-	// upstream dropped linux-gnu; static musl is the only linux build now.
 	assetName := fmt.Sprintf("codex-package-%s-unknown-linux-musl.tar.gz", c.rustArch())
 	releaseURL := fmt.Sprintf("%s/rust-v%s", c.releaseBaseURL, version)
 
@@ -94,8 +85,6 @@ func (c *CodexAgent) Download(ctx context.Context, version, destDir string, prog
 		return fmt.Errorf("codex: fetch checksum: %w", err)
 	}
 
-	// the package archive, not the bare binary: it is the only codex asset with a
-	// published checksum, and codex refuses to run outside its package layout
 	if err := download.DownloadAndExtractTarGzAll(ctx, releaseURL+"/"+assetName, destDir, checksum, 0, progress); err != nil {
 		return fmt.Errorf("codex: %w", err)
 	}
@@ -110,8 +99,6 @@ func (c *CodexAgent) Download(ctx context.Context, version, destDir string, prog
 	return nil
 }
 
-// linkEntrypoint tolerates an archive that already ships the same link, and
-// fails on any other entry under that name.
 func (c *CodexAgent) linkEntrypoint(destDir string) error {
 	link := filepath.Join(destDir, c.BinaryName())
 	err := os.Symlink(c.entrypointTarget(), link)

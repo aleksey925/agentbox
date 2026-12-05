@@ -202,9 +202,7 @@ func TestManager_GetAgent(t *testing.T) {
 }
 
 func TestManager_SwitchVersion__rejects_unsafe_version(t *testing.T) {
-	// arrange — ".." resolves to BinDir itself, which exists, so without the
-	// version check SwitchVersion would pass os.Stat and succeed; the check is
-	// what must reject it.
+	// arrange
 	manager, err := NewManager(&config.Paths{BinDir: t.TempDir()})
 	if err != nil {
 		t.Fatalf("NewManager() error = %v", err)
@@ -376,8 +374,6 @@ func TestManager_Update__keeps_an_install_the_agent_accepts(t *testing.T) {
 	}
 }
 
-// fakeAgent installs without a network and reports what Update did to its
-// version directory before calling it.
 type fakeAgent struct {
 	version      string
 	leftover     string

@@ -7,14 +7,12 @@ import (
 
 const defaultColumnGap = 2
 
-// Table renders a formatted table with dynamic column widths.
 type Table struct {
 	headers []string
 	rows    [][]string
 	gap     int
 }
 
-// NewTable creates a new table with the given headers.
 func NewTable(headers ...string) *Table {
 	return &Table{
 		headers: headers,
@@ -22,13 +20,10 @@ func NewTable(headers ...string) *Table {
 	}
 }
 
-// AddRow adds a row to the table. The number of values should match the number of headers.
 func (t *Table) AddRow(values ...string) {
 	t.rows = append(t.rows, values)
 }
 
-// Render prints the table to stdout with dynamic column widths.
-// Headers are automatically converted to UPPERCASE.
 func (t *Table) Render() {
 	if len(t.headers) == 0 {
 		return

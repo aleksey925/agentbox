@@ -180,13 +180,10 @@ complete -F _{{.FuncName}} {{.CmdName}}
 	return result
 }
 
-// zshQuote single-quotes s for the eval'd completion script, escaping embedded
-// single quotes so a description like "version's config" cannot break quoting.
 func zshQuote(s string) string {
 	return "'" + strings.ReplaceAll(s, "'", `'\''`) + "'"
 }
 
-// formatSubcommandsZsh formats subcommands for zsh completion array.
 func formatSubcommandsZsh(subs []Subcommand) string {
 	entries := make([]string, 0, len(subs))
 	for _, s := range subs {
@@ -196,7 +193,6 @@ func formatSubcommandsZsh(subs []Subcommand) string {
 }
 
 func generateZshCompletion(cmdName string) string {
-	// build agent_names array for zsh
 	agentNames := agents.AllAgentNames()
 	agentDescs := agents.AgentDescriptions()
 	agentEntries := make([]string, 0, len(agentNames))
@@ -205,7 +201,6 @@ func generateZshCompletion(cmdName string) string {
 	}
 	agentNamesZsh := strings.Join(agentEntries, "\n        ")
 
-	// generate all arrays from metadata (single source of truth)
 	commandsZsh := formatSubcommandsZsh(AllCommandsWithDesc())
 	runFlagsZsh := formatSubcommandsZsh(RunFlagsWithDesc())
 	psFlagsZsh := formatSubcommandsZsh(PsFlagsWithDesc())

@@ -27,7 +27,6 @@ func TestDetectPresets(t *testing.T) {
 	// arrange
 	tmpDir := t.TempDir()
 
-	// clear environment variables that would affect detection
 	oldGopath := os.Getenv("GOPATH")
 	_ = os.Unsetenv("GOPATH")
 	defer func() {
@@ -44,7 +43,6 @@ func TestDetectPresets(t *testing.T) {
 		t.Errorf("expected %d results, got %d", len(SupportedPresets()), len(results))
 	}
 
-	// all should be not detected in empty dir (with env vars cleared)
 	for _, r := range results {
 		if r.Detected {
 			t.Errorf("preset %s should not be detected in empty dir", r.Preset.Name)
@@ -60,7 +58,6 @@ func TestDetectPresets__detects_go_by_directory(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	// clear GOPATH so directory detection is tested
 	oldGopath := os.Getenv("GOPATH")
 	_ = os.Unsetenv("GOPATH")
 	defer func() {

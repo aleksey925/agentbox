@@ -1,10 +1,3 @@
-// Package agentflags manages the user-editable file that defines which flags
-// each agent (harness) is launched with inside the sandbox.
-//
-// The file is global (~/.agentbox/flags/agent-flags) and is read live by the
-// in-container launcher on every agent invocation, so edits apply to the next
-// launch without an image rebuild. Because the launcher is a plain bash script,
-// the format is deliberately line-based (one harness per line) rather than YAML.
 package agentflags
 
 import (
@@ -29,10 +22,6 @@ const fileHeader = `# Flags each agent is launched with inside the sandbox.
 
 `
 
-// DefaultFileContent renders the seed content for the flags file. Every agent
-// is written as a commented-out line so nothing is imposed by default. Any flags
-// SuggestedFlags grows in the future are rendered (still commented) alongside the
-// agent name, ready to uncomment.
 func DefaultFileContent() []byte {
 	var b strings.Builder
 	b.WriteString(fileHeader)
@@ -49,8 +38,6 @@ func DefaultFileContent() []byte {
 	return []byte(b.String())
 }
 
-// EnsureFile creates the flags file with default content if it does not exist.
-// An existing file is left untouched — it is owned by the user.
 func EnsureFile(path string) error {
 	if _, err := os.Stat(path); err == nil {
 		return nil
