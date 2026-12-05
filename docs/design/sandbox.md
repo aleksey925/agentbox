@@ -98,11 +98,12 @@ resolved on each launch.
   CLI exports this path as `AGENTBOX_PROJECT_PATH`; the compose file requires
   it (`:?`) rather than falling back to `${PWD}`, so a direct `docker compose`
   run leaves it unset and fails loudly.
-- Attaching to a running container (`docker exec`) passes the project path with
-  `-w`: the path is set by compose's `working_dir` at run time, while
-  `docker exec` starts in the image's `WORKDIR`. The container ID is placed
-  after `--`, so a value from `run --container` that starts with `-` reaches
-  docker only as the container, never as a flag
+- Attaching to a running container (`docker exec`) passes the container's
+  working dir, read with `docker inspect`, as `-w`: the project path is set by
+  compose's `working_dir` at run time, while `docker exec` starts in the
+  image's `WORKDIR`. When `docker inspect` fails, no `-w` is passed. The
+  container ID is placed after `--`, so a value from `run --container` that
+  starts with `-` reaches docker only as the container, never as a flag
   ([quirks](../quirks.md#docker-and-compose)).
 
 ## Compose files
@@ -119,10 +120,14 @@ resolved on each launch.
   in the core template. The tag is shared, so removing it makes the next run
   rebuild from the current Dockerfile; an image that is already gone is not an
   error. [skeleton](skeleton.md#upgrade)
-- The volumes shared by all projects (`SharedVolumes`) are created before each
-  run, so compose does not warn that a volume was created for a different
-  project. The list must match the external volumes the templates declare, and
-  a test checks it.
+- The volumes shared by all projects (`SharedVolumes`) are declared `external`
+  in the templates, so compose does not create them; agentbox creates them with
+  `docker volume create` before each run and before `upgrade` builds an image.
+  This also keeps compose from warning that a volume was created for a
+  different project. The list must match the external volumes the templates
+  declare, and a test checks it.
+- When a docker command fails with an empty stderr, the exec error is shown
+  instead ([quirks](../quirks.md#docker-and-compose)).
 - Every target of a named volume in a template is created in the Dockerfile
   after `USER box`, and a test checks it. Docker creates a fresh named volume
   on a path missing from the image as `root:root`, so the non-root user could

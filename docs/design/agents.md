@@ -94,7 +94,9 @@ checked on each run.
 - A stale install is reported with the command that repairs it wherever
   agentbox meets one - `agent use`, `agent`, `init`, and every `run`, including
   the ones that attach to a container already up.
-  [ADR 9](../adr/0009-a-stale-install-is-reported-not-repaired.md)
+  [ADR 9](../adr/0009-a-stale-install-is-reported-not-repaired.md) `init` warns
+  only when it succeeds: when it fails, the advice must not compete with the
+  error it already printed.
 - The same warning covers any agent whose selected version directory is simply
   gone, and any agent whose directory holds anything at all with no version
   selected - either way the launcher has nothing to exec, and reinstalling is

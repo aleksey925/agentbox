@@ -73,9 +73,10 @@ do beyond their help text.
 
 - `--build` implies `--new`: a container that is already running cannot pick up
   a freshly built image.
-- `run` warns about stale agent installs before any of its exits, so attaching
-  to a container that is already up warns too. The install step further down is
-  reached only when a new container starts.
+- `run` warns about stale agent installs before it chooses between attaching
+  and starting a container, so attaching to a container that is already up
+  warns too. The install step further down is reached only when a new container
+  starts.
 - Before a run, the files and directories the core compose file binds from the
   host are created when missing: `~/.claude.sandbox.json`, `~/.gitconfig` and
   the config directory of every agent. Docker creates a missing bind source as
@@ -117,3 +118,6 @@ do beyond their help text.
 - `self update` verifies the release archive against its checksum
   ([download](download.md#checksums)). It renames the running binary to `.bak`
   before it copies the new one in, and renames it back if the copy fails.
+- The binary's version, set with ldflags, is bare semver with no `v`:
+  `self update` strips the `v` from the target version and compares the two to
+  say the binary is already at that version.

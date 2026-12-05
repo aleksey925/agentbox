@@ -38,9 +38,10 @@ How project sub-directories built on the host are hidden from the sandbox.
   existing file on reinit.
 - Detection skips `.agentbox` and `.git`, and does not look inside a directory
   already masked at the root: what is in it lives inside that mask.
-- A line must be a clean relative path that stays inside the project and is not
-  `.agentbox` or `.git`, which have their own mounts. An invalid line fails the
-  launch rather than being skipped, the same as the git overlay.
+- A line must be a relative path that, once cleaned, stays inside the project,
+  is not the project root, and is not inside `.agentbox` or `.git`, which have
+  their own mounts. An invalid line fails the launch rather than being skipped,
+  the same as the git overlay.
 - The fragment is appended only in `Run`, never `Build`, so the shared image
   stays project-independent, and cleanup self-heals: each run drops volumes
   whose lines the user removed, best-effort.

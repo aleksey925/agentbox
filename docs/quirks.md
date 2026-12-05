@@ -30,8 +30,8 @@ words; the fact itself is written here.
   `unable to send audit message` on every call.
   [sandbox](design/sandbox.md#container-capabilities)
 - A symlink that is repointed inside a bind mount can show a stale target from
-  the Docker VM's cache, so `current` is a plain file. The source names no
-  platform. [agents](design/agents.md#codex)
+  the Docker VM's cache. The platform where this was seen is not recorded.
+  [agents](design/agents.md#codex)
 - When the docker binary is missing, running it leaves stderr empty, so the
   exec error is the only message to show.
   [sandbox](design/sandbox.md#compose-files)

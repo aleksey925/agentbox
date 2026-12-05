@@ -39,10 +39,10 @@ upgraded, and how the presets are named.
 - The copy writes `.agentbox/.gitignore` with `*`, which keeps `.agentbox/` out
   of git whatever the repo's own `.gitignore` says. An existing `.gitignore`
   there is kept as the user wrote it.
-- A project counts as initialized when `.agentbox/` holds a versioned core
-  compose file and the Dockerfile. It checks presence, not version: an old
-  `core.v*` still counts. Presets and `local.yml` are optional, so an empty
-  directory or one with only `local.yml` is seeded again.
+- A project counts as initialized when `.agentbox/` holds a core compose file
+  and the Dockerfile. It checks presence, not version: an old `core.v*` still
+  counts, and so does a name with no version. Presets and `local.yml` are
+  optional, so an empty directory or one with only `local.yml` is seeded again.
 
 ## Versions
 
@@ -63,7 +63,8 @@ upgraded, and how the presets are named.
   every file that is not kept. `local.yml` is never versioned and never
   checked.
 - Detection is per-file: `run` compares every managed file the project has
-  against the embedded version. Mandatory files (core, Dockerfile) and any
+  against the embedded version; when two versions of one name sit side by side,
+  the highest is the one compared. Mandatory files (core, Dockerfile) and any
   preset present are checked; a preset the project lacks is ignored, so a
   preset bump never blocks a project that does not use it. When anything is
   older, `run` refuses to start and points at `agentbox upgrade` - a hard
@@ -82,14 +83,16 @@ upgraded, and how the presets are named.
 - `upgrade` is the single delivery channel - it reseeds from the current
   templates, so it carries both breaking and non-breaking changes; only the
   gate's force differs. Without a path it upgrades the current project and
-  rebuilds its image. With a path it scans that directory (`--depth`,
-  default 1) for projects, reseeds each, and drops the shared `agentbox:local`
-  image so every project rebuilds on its next run. There is no registry and no
-  auto-update: non-breaking changes reach a project only when the user runs
-  `upgrade`; breaking ones arrive the same way but the gate makes running it
-  unavoidable. `init` applies the same gate to the global skeleton - it refuses
-  to seed a project from a stale skeleton and points at
-  `init skeleton --force`, rather than mutating global state under the hood.
+  rebuilds its image. Either way it first writes the global skeleton again from
+  the embedded templates, keeping its presets, so edits made to the skeleton by
+  hand are lost. With a path it scans that directory (`--depth`, default 1) for
+  projects, reseeds each, and drops the shared `agentbox:local` image so every
+  project rebuilds on its next run. There is no registry and no auto-update:
+  non-breaking changes reach a project only when the user runs `upgrade`;
+  breaking ones arrive the same way but the gate makes running it unavoidable.
+  `init` applies the same gate to the global skeleton - it refuses to seed a
+  project from a stale skeleton and points at `init skeleton --force`, rather
+  than mutating global state under the hood.
 - Two deliberate consequences. Presets are an install-wide choice, not
   per-project (the skeleton holds one set), so `upgrade` aligns every project
   to the current global set - it can add or drop a preset from a project. And

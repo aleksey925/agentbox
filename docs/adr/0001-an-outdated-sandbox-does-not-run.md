@@ -11,7 +11,7 @@ compose, because the runtime state it injects has no meaning in the old layout.
 
 When any managed file of a project is older than the binary, `run` refuses to
 start and points at `agentbox upgrade`. `init` refuses to seed a project from a
-stale skeleton the same way.
+stale skeleton and points at `agentbox init skeleton --force`.
 
 ## Options turned down
 

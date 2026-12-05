@@ -2,7 +2,10 @@
 
 How agent binaries and agentbox's own releases are fetched, verified and
 extracted. The `download` package knows nothing about agents, so the agent
-installer and `self update` share one hardened path.
+installer and `self update` share one hardened path. claude is the exception:
+it fetches a bare binary, not an archive, with its own code in the `agents`
+package, which streams it to a temp file, hashes it and applies the same
+`MaxArtifactBytes` cap.
 
 ## Checksums
 
@@ -37,8 +40,9 @@ installer and `self update` share one hardened path.
     version before it reaches a URL.
 - A line of a checksums file is `<hex>  <name>`, and the name may carry a `*`
   prefix (binary mode).
-- The latest release of a GitHub project is read from the redirect of
-  `/releases/latest`, not from the API, which has a rate limit.
+- The latest release of an agent on GitHub is read from the redirect of
+  `/releases/latest`, not from the API, which has a rate limit. `self update`
+  still reads its own latest release from the API.
 
 ## Size limits
 
@@ -49,8 +53,9 @@ installer and `self update` share one hardened path.
   the gzip output, not only on the archive, because a gzip bomb is small on the
   wire. It is a variable, not a constant, so a test can lower it instead of
   building a huge archive.
-- Text responses are capped too: a checksums file at 1 MiB and claude's version
-  at 1 KiB, so an endless response cannot fill memory.
+- Two text responses are capped too: a checksums file at 1 MiB and claude's
+  version at 1 KiB, so an endless response cannot fill memory. claude's
+  manifest and cursor's install script are read without a cap.
 
 ## Extraction
 
@@ -84,9 +89,10 @@ installer and `self update` share one hardened path.
   the caller reads why extraction failed rather than a verification error
   standing in for it. Containment is therefore the extractor's own guarantee,
   not something a caller earns by deleting the destination on error.
-- The single-binary path, used by the other agents and `self update`, does not
-  open an `os.Root`: it reads only the regular file with the given name, skips
-  every other entry, and writes it under a fixed name in the destination.
+- The single-binary path, used by copilot, opencode, ralphex and `self update`,
+  does not open an `os.Root`: it reads only the regular file with the given
+  name, skips every other entry, and writes it under a fixed name in the
+  destination.
 - When the whole archive is extracted, regular files, directories and symlinks
   are written. A pax global header is skipped: it holds metadata for the whole
   archive and no file ([quirks](../quirks.md#go)). Any other entry type - a
