@@ -126,7 +126,7 @@ func FetchChecksum(ctx context.Context, checksumsURL, assetName string) (string,
 	return "", fmt.Errorf("checksum for %s not found", assetName)
 }
 
-func downloadArchive(
+func downloadAsset(
 	ctx context.Context,
 	assetURL, expectedSHA256 string,
 	progress func(downloaded, total int64),
@@ -193,6 +193,49 @@ func downloadArchive(
 	return tmp, cleanup, nil
 }
 
+func DownloadBinary(
+	ctx context.Context,
+	assetURL, destPath, expectedSHA256 string,
+	progress func(downloaded, total int64),
+) error {
+	if expectedSHA256 == "" {
+		return errors.New("checksum is required")
+	}
+	if err := os.MkdirAll(filepath.Dir(destPath), 0o755); err != nil {
+		return fmt.Errorf("create dest dir: %w", err)
+	}
+
+	verified, cleanup, err := downloadAsset(ctx, assetURL, expectedSHA256, progress)
+	if err != nil {
+		return err
+	}
+	defer cleanup()
+
+	tmpPath := destPath + ".tmp"
+	out, err := os.Create(tmpPath)
+	if err != nil {
+		return fmt.Errorf("create temp file: %w", err)
+	}
+	if _, err := io.Copy(out, verified); err != nil {
+		out.Close()
+		os.Remove(tmpPath)
+		return fmt.Errorf("copy to file: %w", err)
+	}
+	if err := out.Close(); err != nil {
+		os.Remove(tmpPath)
+		return fmt.Errorf("close file: %w", err)
+	}
+	if err := os.Chmod(tmpPath, 0o755); err != nil {
+		os.Remove(tmpPath)
+		return fmt.Errorf("chmod: %w", err)
+	}
+	if err := os.Rename(tmpPath, destPath); err != nil {
+		os.Remove(tmpPath)
+		return fmt.Errorf("rename: %w", err)
+	}
+	return nil
+}
+
 func DownloadAndExtractTarGz(
 	ctx context.Context,
 	assetURL, destDir, binaryInArchive, destBinaryName, expectedSHA256 string,
@@ -202,7 +245,7 @@ func DownloadAndExtractTarGz(
 		return fmt.Errorf("create dest dir: %w", err)
 	}
 
-	archive, cleanup, err := downloadArchive(ctx, assetURL, expectedSHA256, progress)
+	archive, cleanup, err := downloadAsset(ctx, assetURL, expectedSHA256, progress)
 	if err != nil {
 		return err
 	}
@@ -265,7 +308,7 @@ func DownloadAndExtractTarGzAll(
 		return fmt.Errorf("create dest dir: %w", err)
 	}
 
-	archive, cleanup, err := downloadArchive(ctx, assetURL, expectedSHA256, progress)
+	archive, cleanup, err := downloadAsset(ctx, assetURL, expectedSHA256, progress)
 	if err != nil {
 		return err
 	}

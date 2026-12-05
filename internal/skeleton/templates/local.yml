@@ -1,8 +1,9 @@
 # Project-specific overrides for agentbox.
 # This file is NEVER overwritten by agentbox - your changes are safe.
 
-# For advanced customization (modifying base templates, removing features),
-# edit files in ~/.agentbox/skeleton/ and run 'agentbox init' to apply.
+# To change or remove what the base templates set, override it in this file.
+# 'agentbox upgrade' and 'agentbox init skeleton' write ~/.agentbox/skeleton/
+# again from the built-in templates, so edits made there are lost.
 
 # Example:
 #

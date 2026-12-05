@@ -45,9 +45,10 @@ do beyond their help text.
   short form before the long (`-a, --all`), single dash for single-character
   flags, double dash for multi-character ones, lowercase and hyphen-separated;
   boolean flags take no value, and a flag that takes one receives it
-  space-separated (`--output file`). Commands are singular nouns or verbs,
-  subcommands are verbs, and a handler is named `cmd` followed by its command
-  path.
+  space-separated (`--output file`). Commands and subcommands are singular
+  nouns or verbs (`init skeleton`, `agent update`), and a handler is named
+  `cmd` followed by its command path (`agent` runs `cmdAgent`, `agent update`
+  runs `cmdAgentUpdate`).
 - A command exits 0 on success and 1 on any error; error text goes to stderr,
   normal output to stdout. Generated help aligns descriptions at a fixed
   column, marks required arguments with `<>` and optional ones with `[]`, and

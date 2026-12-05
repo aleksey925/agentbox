@@ -54,7 +54,7 @@ func commandTree() []Command {
 		{
 			Name:        "agent",
 			Description: "Manage AI agents",
-			Handler:     (*App).cmdAgentStatus,
+			Handler:     (*App).cmdAgent,
 			Subcommands: []Command{
 				{Name: "update", Description: "Update agents to latest version", Handler: (*App).cmdAgentUpdate},
 				{Name: "use", Description: "Switch agent to specific version", Handler: (*App).cmdAgentUse},

@@ -2,10 +2,7 @@
 
 How agent binaries and agentbox's own releases are fetched, verified and
 extracted. The `download` package knows nothing about agents, so the agent
-installer and `self update` share one hardened path. claude is the exception:
-it fetches a bare binary, not an archive, with its own code in the `agents`
-package, which streams it to a temp file, hashes it and applies the same
-`MaxArtifactBytes` cap.
+installer and `self update` share one hardened path.
 
 ## Checksums
 
@@ -22,7 +19,9 @@ package, which streams it to a temp file, hashes it and applies the same
   without adding any safety.
 - Coverage is dictated by what each vendor actually publishes for the asset we
   download, not by choice:
-  - `claude` verifies a SHA-256 from its release manifest.
+  - `claude` verifies a SHA-256 from its release manifest. It ships a bare
+    binary, not an archive: `DownloadBinary` refuses it without a checksum,
+    writes it next to its destination as a temp file and renames it into place.
   - `copilot`, `ralphex`, `pi`, and `codex` verify against the
     `SHA256SUMS`-style file in their GitHub release. A missing entry is a hard
     error, never a silent skip, so a truncated or wrong-version checksums file
@@ -40,9 +39,9 @@ package, which streams it to a temp file, hashes it and applies the same
     version before it reaches a URL.
 - A line of a checksums file is `<hex>  <name>`, and the name may carry a `*`
   prefix (binary mode).
-- The latest release of an agent on GitHub is read from the redirect of
-  `/releases/latest`, not from the API, which has a rate limit. `self update`
-  still reads its own latest release from the API.
+- The latest release on GitHub, of an agent or of agentbox for `self update`,
+  is read from the redirect of `/releases/latest`, not from the API, which has
+  a rate limit. `self versions` lists releases, which only the API gives.
 
 ## Size limits
 
@@ -53,9 +52,9 @@ package, which streams it to a temp file, hashes it and applies the same
   the gzip output, not only on the archive, because a gzip bomb is small on the
   wire. It is a variable, not a constant, so a test can lower it instead of
   building a huge archive.
-- Two text responses are capped too: a checksums file at 1 MiB and claude's
-  version at 1 KiB, so an endless response cannot fill memory. claude's
-  manifest and cursor's install script are read without a cap.
+- Text responses are capped too, so an endless response cannot fill memory:
+  claude's version at 1 KiB; a checksums file, claude's manifest, cursor's
+  install script and the release list of `self versions` at 1 MiB.
 
 ## Extraction
 

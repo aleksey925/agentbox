@@ -12,7 +12,8 @@ upgraded, and how the presets are named.
   up as a new file the user can diff against. Updates are explicit: nothing
   auto-updates, the user reinitializes when they choose. A single, copy-only
   source makes the same skeleton always produce the same project config, and
-  the user fully owns and can freely edit the template.
+  the user can edit the template, though `upgrade` and `init skeleton` write it
+  again ([upgrade](#upgrade)).
 - Deviation: a project's `local.yml` holds project-specific overrides and is
   never overwritten on reinit.
 - Deviation: configuration that depends on per-launch state is generated live

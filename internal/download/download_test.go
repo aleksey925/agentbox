@@ -153,6 +153,115 @@ func TestDownloadAndExtractTarGz__checksum_mismatch(t *testing.T) {
 	}
 }
 
+func TestDownloadBinary(t *testing.T) {
+	// arrange
+	binaryContent := []byte("#!/bin/bash\necho hello")
+	sum := sha256.Sum256(binaryContent)
+
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		_, _ = w.Write(binaryContent)
+	}))
+	defer server.Close()
+
+	destPath := filepath.Join(t.TempDir(), "bin", "tool")
+
+	// act
+	err := DownloadBinary(context.Background(), server.URL, destPath, hex.EncodeToString(sum[:]), nil)
+
+	// assert
+	if err != nil {
+		t.Fatalf("DownloadBinary() error = %v", err)
+	}
+	content, err := os.ReadFile(destPath)
+	if err != nil {
+		t.Fatalf("read downloaded file: %v", err)
+	}
+	if !bytes.Equal(content, binaryContent) {
+		t.Errorf("downloaded content = %q, want %q", content, binaryContent)
+	}
+	info, err := os.Stat(destPath)
+	if err != nil {
+		t.Fatalf("stat downloaded file: %v", err)
+	}
+	if info.Mode().Perm() != 0o755 {
+		t.Errorf("file permissions = %o, want 755", info.Mode().Perm())
+	}
+}
+
+func TestDownloadBinary__checksum_mismatch_leaves_nothing(t *testing.T) {
+	// arrange
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		_, _ = w.Write([]byte("tampered"))
+	}))
+	defer server.Close()
+
+	destDir := t.TempDir()
+
+	// act
+	err := DownloadBinary(context.Background(), server.URL, filepath.Join(destDir, "tool"), "deadbeef", nil)
+
+	// assert
+	if err == nil {
+		t.Fatal("expected checksum mismatch error")
+	}
+	entries, err := os.ReadDir(destDir)
+	if err != nil {
+		t.Fatalf("read dest dir: %v", err)
+	}
+	if len(entries) != 0 {
+		t.Errorf("dest dir entries = %v, want none", entries)
+	}
+}
+
+func TestDownloadBinary__requires_checksum(t *testing.T) {
+	// arrange
+	requested := false
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		requested = true
+		_, _ = w.Write([]byte("binary"))
+	}))
+	defer server.Close()
+
+	// act
+	err := DownloadBinary(context.Background(), server.URL, filepath.Join(t.TempDir(), "tool"), "", nil)
+
+	// assert
+	if err == nil {
+		t.Fatal("expected error without a checksum")
+	}
+	if requested {
+		t.Error("nothing must be downloaded without a checksum")
+	}
+}
+
+func TestDownloadBinary__rejects_oversize(t *testing.T) {
+	// arrange
+	original := MaxArtifactBytes
+	MaxArtifactBytes = 1024
+	defer func() { MaxArtifactBytes = original }()
+
+	binaryContent := make([]byte, 8192)
+	sum := sha256.Sum256(binaryContent)
+
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		_, _ = w.Write(binaryContent)
+	}))
+	defer server.Close()
+
+	destPath := filepath.Join(t.TempDir(), "tool")
+
+	// act
+	err := DownloadBinary(context.Background(), server.URL, destPath, hex.EncodeToString(sum[:]), nil)
+
+	// assert
+	if err == nil {
+		t.Fatal("expected error when the binary exceeds the cap")
+	}
+	if _, statErr := os.Stat(destPath); !os.IsNotExist(statErr) {
+		t.Errorf("binary must not be written when it exceeds the cap (stat err = %v)", statErr)
+	}
+}
+
 func TestFetchChecksum(t *testing.T) {
 	// arrange
 	body := "111  other-asset.tar.gz\n" +

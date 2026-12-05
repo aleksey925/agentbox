@@ -50,7 +50,7 @@ func guardHomebrewManaged(brewCmd string) bool {
 	if !isHomebrewManaged(path) {
 		return false
 	}
-	fmt.Fprintf(os.Stderr, "agentbox was installed via Homebrew — use `brew %s agentbox` instead\n", brewCmd)
+	fmt.Fprintf(os.Stderr, "agentbox was installed via Homebrew - use `brew %s agentbox` instead\n", brewCmd)
 	return true
 }
 

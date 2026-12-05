@@ -13,6 +13,8 @@ import (
 
 const cursorInstallScriptURL = "https://cursor.com/install"
 
+const maxInstallScriptBytes = 1 << 20
+
 var cursorVersionRegex = regexp.MustCompile(`downloads\.cursor\.com/lab/([^/]+)/`)
 
 type CursorAgent struct {
@@ -52,7 +54,7 @@ func (c *CursorAgent) FetchLatestVersion(ctx context.Context) (string, error) {
 		return "", fmt.Errorf("failed to fetch install script: %s", resp.Status)
 	}
 
-	body, err := io.ReadAll(resp.Body)
+	body, err := io.ReadAll(io.LimitReader(resp.Body, maxInstallScriptBytes))
 	if err != nil {
 		return "", fmt.Errorf("read install script: %w", err)
 	}

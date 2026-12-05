@@ -13,9 +13,9 @@ const fileHeader = `# Flags each agent is launched with inside the sandbox.
 # Format: <agent> <flags...>      (one agent per line)
 #   *      <flags...>             applies to any agent without its own line
 #
-# By default no flags are imposed — every agent below is commented out.
+# By default no flags are imposed - every agent below is commented out.
 # Uncomment a line and add flags (or add your own line) to opt in. Edits apply
-# to the next agent launch — even inside a running sandbox — with no rebuild.
+# to the next agent launch - even inside a running sandbox - with no rebuild.
 # A specific agent line takes precedence over the "*" line.
 #
 # Available agents:
