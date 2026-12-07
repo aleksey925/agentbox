@@ -86,9 +86,6 @@ func (m *Manager) HasInstalledAgents() bool {
 	return slices.ContainsFunc(AllAgentNames(), m.hasAgentFiles)
 }
 
-// hasAgentFiles reports whether the agent dir holds anything at all. Both the
-// automatic bulk install and the staleness warning key on it, so a directory that
-// suppresses the install can never also suppress the warning.
 func (m *Manager) hasAgentFiles(name string) bool {
 	entries, err := os.ReadDir(m.paths.AgentDir(name))
 	return err == nil && len(entries) > 0
@@ -148,11 +145,8 @@ func (m *Manager) Update(names []string) ([]DownloadResult, error) {
 	if len(names) == 0 {
 		names = AllAgentNames()
 	}
-	// one goroutine per version directory is the invariant this loop rests on, so
-	// a name repeated on the command line must not fan out into two installs
 	names = dedupeNames(names)
 
-	// phase 1: fetch all versions in parallel
 	infos := make([]agentVersionInfo, len(names))
 	var wg sync.WaitGroup
 
@@ -200,7 +194,6 @@ func (m *Manager) Update(names []string) ([]DownloadResult, error) {
 
 	wg.Wait()
 
-	// compute column widths for aligned progress bars
 	var maxNameLen, maxCurrentLen, maxLatestLen int
 	for _, info := range infos {
 		if info.err != nil {
@@ -211,7 +204,6 @@ func (m *Manager) Update(names []string) ([]DownloadResult, error) {
 		maxLatestLen = max(maxLatestLen, len(info.latestVersion))
 	}
 
-	// phase 2: download agents in parallel with aligned progress bars
 	p := mpb.New(mpb.WithWidth(60))
 
 	results := make([]DownloadResult, len(names))
@@ -224,7 +216,6 @@ func (m *Manager) Update(names []string) ([]DownloadResult, error) {
 
 		destDir := m.paths.AgentVersionDir(info.name, info.latestVersion)
 
-		// already installed
 		if m.hasCurrentInstall(info.agent, destDir) {
 			if err := m.switchVersion(info.name, info.latestVersion); err != nil {
 				results[i] = DownloadResult{
@@ -325,9 +316,6 @@ func (m *Manager) Update(names []string) ([]DownloadResult, error) {
 	return results, nil
 }
 
-// hasCurrentInstall reports whether destDir holds an install in the layout this
-// binary produces, so the download can be skipped. It only inspects - clearing a
-// rejected directory is the caller's job, right before it re-seeds it.
 func (m *Manager) hasCurrentInstall(agent Agent, destDir string) bool {
 	if _, err := os.Stat(destDir); err != nil {
 		return false
@@ -338,15 +326,6 @@ func (m *Manager) hasCurrentInstall(agent Agent, destDir string) bool {
 	return true
 }
 
-// HasCurrentLayout reports whether the agent's install is one this binary can
-// hand over: a selected version whose directory holds the layout this binary
-// installs. An unknown agent, an agent dir that cannot be read and an agent with
-// nothing on disk report true - an agent the user never installed is not worth a
-// warning, and an install that failed before it wrote anything leaves the same
-// empty state. An agent dir holding anything at all while nothing is selected does
-// report false: the launcher execs the version `current` names, so both a version
-// directory nothing selects and a `current` that is empty or unreadable leave it
-// with an empty path.
 func (m *Manager) HasCurrentLayout(name string) bool {
 	agent, ok := m.agents[name]
 	if !ok {
@@ -385,7 +364,6 @@ func (m *Manager) switchVersion(name, version string) error {
 		return fmt.Errorf("remove current: %w", err)
 	}
 
-	// write version to file instead of symlink to avoid Docker VM cache issues
 	if err := os.WriteFile(currentFile, []byte(version+"\n"), 0o644); err != nil {
 		return fmt.Errorf("write current version: %w", err)
 	}

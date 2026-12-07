@@ -171,7 +171,7 @@ Available presets: `Go`, `Python`.
 Agentbox stores your sandbox configuration in `~/.agentbox/skeleton/`:
 
 ```
-~/.agentbox/skeleton/              # your global skeleton (you own this)
+~/.agentbox/skeleton/              # your global skeleton
 ├── core.<ver>.yml                # base sandbox config
 ├── go.<ver>.yml                  # Go preset (if selected)
 ├── python.<ver>.yml              # Python preset (if selected)
@@ -179,7 +179,9 @@ Agentbox stores your sandbox configuration in `~/.agentbox/skeleton/`:
 └── local.yml                     # template for project customizations
 ```
 
-You can freely edit any files in skeleton — they will be copied to projects on `agentbox init`.
+`agentbox init` copies the skeleton files to a project. `agentbox upgrade` and
+`agentbox init skeleton` write the skeleton again from the built-in templates, so edits made there
+are lost. Keep your changes in a project's `local.yml` instead.
 
 #### Project Configuration
 

@@ -34,8 +34,7 @@ func TestProtectedPathsInDir__git_dir_inside_project(t *testing.T) {
 }
 
 func TestProtectedPathsInDir__creates_missing_entries(t *testing.T) {
-	// arrange - an absent config must be created and protected, or the agent
-	// could create it from inside the sandbox after launch.
+	// arrange
 	projectDir := t.TempDir()
 	commonDir := filepath.Join(projectDir, ".git")
 	hooks := filepath.Join(commonDir, "hooks")
@@ -64,9 +63,7 @@ func TestProtectedPathsInDir__creates_missing_entries(t *testing.T) {
 }
 
 func TestProtectedPathsInDir__covers_submodules_and_worktrees(t *testing.T) {
-	// arrange - submodule git dirs under modules/ and per-worktree configs are
-	// host-executed surface too; a hook planted there runs on the host on the
-	// next `git submodule update` or worktree operation.
+	// arrange
 	projectDir := t.TempDir()
 	commonDir := filepath.Join(projectDir, ".git")
 	hooks := filepath.Join(commonDir, "hooks")
@@ -198,8 +195,7 @@ func TestGitProtectedPaths__non_git_dir_returns_nil(t *testing.T) {
 }
 
 func TestGitProtectedPaths__unresolvable_git_errors(t *testing.T) {
-	// arrange - `.git` exists but git cannot resolve it; launching anyway would
-	// silently run the sandbox without the read-only overlay, so it must fail.
+	// arrange
 	if _, err := exec.LookPath("git"); err != nil {
 		t.Skip("git not available")
 	}

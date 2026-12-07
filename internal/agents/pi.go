@@ -37,7 +37,6 @@ func (p *PiAgent) FetchLatestVersion(ctx context.Context) (string, error) {
 }
 
 func (p *PiAgent) Download(ctx context.Context, version, destDir string, progress func(downloaded, total int64)) error {
-	// asset format: pi-linux-x64.tar.gz or pi-linux-arm64.tar.gz
 	assetName := fmt.Sprintf("pi-linux-%s.tar.gz", p.arch)
 	baseURL := "https://github.com/earendil-works/pi/releases/download/v" + version
 
@@ -46,10 +45,6 @@ func (p *PiAgent) Download(ctx context.Context, version, destDir string, progres
 		return fmt.Errorf("fetch checksum: %w", err)
 	}
 
-	// the pi binary loads sibling files (package.json, node_modules, assets,
-	// wasm) relative to its own path, so the whole archive must be extracted,
-	// not just the binary - same shape as cursor, but pi publishes a checksum.
-	// its entries sit under a pi/ wrapper, so one component is stripped.
 	if err := download.DownloadAndExtractTarGzAll(ctx, baseURL+"/"+assetName, destDir, checksum, 1, progress); err != nil {
 		return fmt.Errorf("pi: %w", err)
 	}

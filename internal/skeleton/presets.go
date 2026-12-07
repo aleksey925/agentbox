@@ -5,13 +5,11 @@ import (
 	"path/filepath"
 )
 
-// Preset represents a supported environment preset with its detection rules.
 type Preset struct {
 	Name         string
-	TemplateName string // name in template filename (e.g., "go", "python")
+	TemplateName string
 }
 
-// SupportedPresets returns all supported presets in display order.
 func SupportedPresets() []Preset {
 	return []Preset{
 		{Name: "Go", TemplateName: "go"},
@@ -19,14 +17,12 @@ func SupportedPresets() []Preset {
 	}
 }
 
-// DetectionResult contains information about preset detection.
 type DetectionResult struct {
 	Preset   Preset
 	Detected bool
-	Reason   string // explanation why preset was detected
+	Reason   string
 }
 
-// DetectPresets checks the user's environment for installed development tools.
 func DetectPresets(homeDir string) []DetectionResult {
 	presets := SupportedPresets()
 	results := make([]DetectionResult, len(presets))
@@ -50,15 +46,12 @@ func detectPreset(templateName, homeDir string) (detected bool, reason string) {
 }
 
 func detectGo(homeDir string) (bool, string) {
-	// check $GOPATH
 	if gopath := os.Getenv("GOPATH"); gopath != "" {
 		return true, "$GOPATH is set"
 	}
-	// check ~/.go
 	if dirExists(filepath.Join(homeDir, ".go")) {
 		return true, "~/.go exists"
 	}
-	// check ~/go
 	if dirExists(filepath.Join(homeDir, "go")) {
 		return true, "~/go exists"
 	}
@@ -66,15 +59,12 @@ func detectGo(homeDir string) (bool, string) {
 }
 
 func detectPython(homeDir string) (bool, string) {
-	// check ~/.cache/uv
 	if dirExists(filepath.Join(homeDir, ".cache", "uv")) {
 		return true, "~/.cache/uv exists"
 	}
-	// check ~/.cache/pypoetry
 	if dirExists(filepath.Join(homeDir, ".cache", "pypoetry")) {
 		return true, "~/.cache/pypoetry exists"
 	}
-	// check ~/.local/share/virtualenvs (pipenv)
 	if dirExists(filepath.Join(homeDir, ".local", "share", "virtualenvs")) {
 		return true, "~/.local/share/virtualenvs exists"
 	}

@@ -59,7 +59,6 @@ func TestCreateSkeleton__no_presets(t *testing.T) {
 	assertFileExists(t, paths.SkeletonDir, managedFilename(t, "Dockerfile"))
 	assertFileExists(t, paths.SkeletonDir, "local.yml")
 
-	// check only core + local.yml + Dockerfile (no preset files)
 	entries, _ := os.ReadDir(paths.SkeletonDir)
 	if len(entries) != 3 {
 		t.Errorf("expected 3 files (core + local.yml + Dockerfile), got %d", len(entries))
@@ -129,7 +128,6 @@ func TestCopyToProject(t *testing.T) {
 		t.Error("no files copied")
 	}
 
-	// check .agentbox directory created
 	agentboxDir := filepath.Join(projectDir, ".agentbox")
 	if _, err := os.Stat(agentboxDir); os.IsNotExist(err) {
 		t.Error(".agentbox dir not created")
@@ -139,7 +137,6 @@ func TestCopyToProject(t *testing.T) {
 	assertFileExists(t, agentboxDir, managedFilename(t, "Dockerfile"))
 	assertFileExists(t, agentboxDir, "local.yml")
 
-	// check .gitignore created with `*` so .agentbox/ stays out of git
 	gitignore, readErr := os.ReadFile(filepath.Join(agentboxDir, ".gitignore"))
 	if readErr != nil {
 		t.Fatalf("read .gitignore: %v", readErr)
@@ -163,7 +160,6 @@ func TestCopyToProject__preserves_local_yml(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	// create existing local.yml with custom content
 	localFile := filepath.Join(agentboxDir, "local.yml")
 	customContent := []byte("# my custom config")
 	if err := os.WriteFile(localFile, customContent, 0o644); err != nil {
@@ -178,7 +174,6 @@ func TestCopyToProject__preserves_local_yml(t *testing.T) {
 		t.Fatalf("CopyToProject error: %v", err)
 	}
 
-	// check local.yml NOT overwritten
 	content, err := os.ReadFile(localFile)
 	if err != nil {
 		t.Fatal(err)
@@ -202,7 +197,6 @@ func TestCopyToProject__preserves_gitignore(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	// create existing .gitignore with custom content
 	gitignoreFile := filepath.Join(agentboxDir, ".gitignore")
 	customContent := []byte("*\n!keep.txt\n")
 	if err := os.WriteFile(gitignoreFile, customContent, 0o644); err != nil {
@@ -260,7 +254,6 @@ func TestCopyToProject__skips_system_files(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	// create .DS_Store in skeleton/
 	dsStorePath := filepath.Join(paths.SkeletonDir, ".DS_Store")
 	if err := os.WriteFile(dsStorePath, []byte("fake ds_store"), 0o644); err != nil {
 		t.Fatal(err)
@@ -276,12 +269,10 @@ func TestCopyToProject__skips_system_files(t *testing.T) {
 		t.Fatalf("CopyToProject error: %v", err)
 	}
 
-	// .DS_Store should not be in copied files
 	if slices.Contains(copiedFiles, ".DS_Store") {
 		t.Error(".DS_Store should not be in copied files list")
 	}
 
-	// .DS_Store should not exist in project
 	projectDSStore := filepath.Join(projectDir, ".agentbox", ".DS_Store")
 	if _, err := os.Stat(projectDSStore); !os.IsNotExist(err) {
 		t.Error(".DS_Store should not be copied to project")
@@ -289,8 +280,7 @@ func TestCopyToProject__skips_system_files(t *testing.T) {
 }
 
 func TestCopyToProject__skips_symlinks(t *testing.T) {
-	// arrange - a symlink planted in the skeleton must not have its target copied
-	// into the project (e.g. core.v1.yml -> ~/.ssh/id_rsa).
+	// arrange
 	paths := createTestPaths(t)
 	manager := NewManager(paths)
 	if err := manager.CreateSkeleton(nil); err != nil {
@@ -323,9 +313,7 @@ func TestCopyToProject__skips_symlinks(t *testing.T) {
 }
 
 func TestCopyToProject__rejects_symlinked_agentbox_dir(t *testing.T) {
-	// arrange - a cloned repo can commit `.agentbox` as a symlink (e.g. -> ..);
-	// following it would let cleanProjectDir delete the target's contents and
-	// land the copy outside the project.
+	// arrange
 	paths := createTestPaths(t)
 	manager := NewManager(paths)
 	if err := manager.CreateSkeleton(nil); err != nil {
@@ -506,9 +494,6 @@ func presetName(name string, v int) string {
 	return fmt.Sprintf("%s.v%d.yml", name, v)
 }
 
-// managedFilename returns the on-disk filename for a managed template, read from
-// the embedded source so a version bump needs no test edit. name is a compose
-// template name ("core", "go", "python") or "Dockerfile".
 func managedFilename(t *testing.T, name string) string {
 	t.Helper()
 	if name == "Dockerfile" {
@@ -585,7 +570,6 @@ func TestCleanProjectDir__preserves_local_yml(t *testing.T) {
 		t.Fatalf("cleanProjectDir error: %v", err)
 	}
 
-	// local.yml should be preserved
 	content, err := os.ReadFile(filepath.Join(dir, "local.yml"))
 	if err != nil {
 		t.Fatal("local.yml should be preserved")
@@ -594,7 +578,6 @@ func TestCleanProjectDir__preserves_local_yml(t *testing.T) {
 		t.Error("local.yml content was modified")
 	}
 
-	// other files should be removed
 	entries, _ := os.ReadDir(dir)
 	if len(entries) != 1 {
 		t.Errorf("expected 1 file (local.yml), got %d", len(entries))
