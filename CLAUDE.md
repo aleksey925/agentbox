@@ -81,10 +81,10 @@ One kind of knowledge per place:
 
 - `docs/design/` - how a part works and the rules it keeps, with the reasons.
   Kept current: a change in behavior updates its doc in the same change.
-- `docs/adr/` - one decision per file, with the options turned down. Until an
-  ADR is merged into the main branch, it is a draft and can be rewritten or
-  deleted. Once merged, it is not rewritten: a new decision is a new file, and
-  the old one's status names the file that replaced it.
+- `docs/adr/` - one decision per file, with the options turned down. An ADR
+  always states the current decision: a change edits it in place, and the old
+  decision goes to the options turned down. When the question is gone, its file
+  is deleted. Git keeps the history.
 - `docs/quirks.md` - facts about Docker, git, Go and the agents, found by
   hitting them. A rule cites a fact in a few words, and the fact is written
   there once.
