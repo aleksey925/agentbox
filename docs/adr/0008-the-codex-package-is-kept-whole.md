@@ -16,10 +16,9 @@ launcher execs. The install check looks only at what agentbox itself relies on.
 
 ## Options turned down
 
-- Trimming the bundle to the binaries, as agentbox did before: it makes codex
-  0.162 and later refuse to start.
-- Dropping the parts the sandbox cannot use, such as `bwrap`: which files codex
-  requires is its own moving contract, and a guess that goes stale is a broken
-  agent.
-- An install check that mirrors codex's list of files: the same reason, the
-  list is codex's to change.
+- Trimming the bundle, down to the binaries or only by the parts the sandbox
+  cannot use, such as `bwrap`: a bundle trimmed to the binaries makes codex
+  0.162 and later refuse to start, and which files codex requires is its own
+  moving contract, so a guess that goes stale is a broken agent.
+- An install check that mirrors codex's list of files: the list is codex's to
+  change, so a copy of it goes stale the same way.
