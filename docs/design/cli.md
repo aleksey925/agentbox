@@ -79,11 +79,13 @@ do beyond their help text.
   warns too. The install step further down is reached only when a new container
   starts.
 - Before a run, the files and directories the core compose file binds from the
-  host are created when missing: `~/.claude.sandbox.json`, `~/.gitconfig` and
-  the config directory of every agent. Docker creates a missing bind source as
-  a directory ([quirks](../quirks.md#docker-and-compose)). The sandbox uses its
-  own `~/.claude.sandbox.json`, so it does not conflict with the host's
-  `~/.claude.json`.
+  host are created when missing: `~/.claude.sandbox.json`, `~/.gitconfig`,
+  `~/.agentbox/opencode/service.json` and the config directory of every agent.
+  The host's own `~/.config/opencode/service.json` is created too, because it
+  is a mount point ([agents](agents.md#opencode)). Docker creates a missing
+  bind source as a directory ([quirks](../quirks.md#docker-and-compose)). The
+  sandbox uses its own `~/.claude.sandbox.json`, so it does not conflict with
+  the host's `~/.claude.json`.
 - A test that reaches the attach path of `run` calls `blockDocker`. Without it
   the test passes only where docker is missing, and `docker exec -it` would
   take over the test process's stdin.

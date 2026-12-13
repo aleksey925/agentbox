@@ -209,6 +209,20 @@ func TestCoreYml_agent_config_volumes(t *testing.T) {
 	}
 }
 
+func TestCoreYml_opencode_service_config_mounted_readonly(t *testing.T) {
+	// arrange
+	core, err := GetCoreTemplate()
+	if err != nil {
+		t.Fatalf("GetCoreTemplate error: %v", err)
+	}
+
+	// act & assert
+	expectedMount := "- ~/.agentbox/opencode/service.json:/home/box/.config/opencode/service.json:ro"
+	if !strings.Contains(string(core.Content), expectedMount) {
+		t.Errorf("core template missing the opencode service config mount (expected %q)", expectedMount)
+	}
+}
+
 func TestCoreYml_agentbox_dir_mounted_readonly(t *testing.T) {
 	// arrange
 	core, err := GetCoreTemplate()

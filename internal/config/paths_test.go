@@ -116,6 +116,22 @@ func TestPaths_FlagsFile(t *testing.T) {
 	}
 }
 
+func TestPaths_OpenCodeServiceFile(t *testing.T) {
+	// arrange
+	paths := &Paths{
+		AgentboxDir: "/home/user/.agentbox",
+	}
+
+	// act
+	result := paths.OpenCodeServiceFile()
+
+	// assert
+	expected := "/home/user/.agentbox/opencode/service.json"
+	if result != expected {
+		t.Errorf("OpenCodeServiceFile = %s, want %s", result, expected)
+	}
+}
+
 func TestPaths_EnsureDirs(t *testing.T) {
 	// arrange
 	tmpDir := t.TempDir()

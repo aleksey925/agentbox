@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"fmt"
 	"io"
+	"maps"
 	"os"
 	"path/filepath"
 	"slices"
@@ -560,6 +561,111 @@ func TestAllSubcommandsRejectUnknownFlags(t *testing.T) {
 			}
 		})
 	}
+}
+
+func TestEnsureAgentConfigs__creates_missing_files_and_dirs(t *testing.T) {
+	// arrange
+	home := t.TempDir()
+	t.Setenv("HOME", home)
+	paths, err := config.NewPaths()
+	if err != nil {
+		t.Fatalf("NewPaths error: %v", err)
+	}
+
+	// act
+	err = ensureAgentConfigs(paths)
+
+	// assert
+	if err != nil {
+		t.Fatalf("ensureAgentConfigs error: %v", err)
+	}
+	want := map[string]string{
+		".claude.sandbox.json":            "{}",
+		".gitconfig":                      "",
+		".agentbox/opencode/service.json": "{\"disabled\": true}\n",
+		".config/opencode/service.json":   "{}\n",
+	}
+	if got := readFiles(t, home, want); !maps.Equal(got, want) {
+		t.Errorf("created files = %q, want %q", got, want)
+	}
+	for _, dirName := range agents.AgentConfigDirs() {
+		if info, err := os.Stat(filepath.Join(home, dirName)); err != nil || !info.IsDir() {
+			t.Errorf("config dir %s was not created", dirName)
+		}
+	}
+}
+
+func TestEnsureAgentConfigs__file_cannot_be_created__error(t *testing.T) {
+	// arrange
+	t.Setenv("HOME", t.TempDir())
+	paths, err := config.NewPaths()
+	if err != nil {
+		t.Fatalf("NewPaths error: %v", err)
+	}
+	if err = paths.EnsureDirs(); err != nil {
+		t.Fatalf("EnsureDirs error: %v", err)
+	}
+	if err = os.WriteFile(filepath.Dir(paths.OpenCodeServiceFile()), nil, 0o600); err != nil {
+		t.Fatalf("write blocking file: %v", err)
+	}
+
+	// act
+	err = ensureAgentConfigs(paths)
+
+	// assert
+	if err == nil {
+		t.Error("ensureAgentConfigs must fail when a file cannot be created")
+	}
+}
+
+func TestEnsureAgentConfigs__keeps_existing_files(t *testing.T) {
+	// arrange
+	home := t.TempDir()
+	t.Setenv("HOME", home)
+	paths, err := config.NewPaths()
+	if err != nil {
+		t.Fatalf("NewPaths error: %v", err)
+	}
+	want := map[string]string{
+		".claude.sandbox.json":            "claude",
+		".gitconfig":                      "git",
+		".agentbox/opencode/service.json": "sandbox service",
+		".config/opencode/service.json":   "host service",
+	}
+	for name, content := range want {
+		path := filepath.Join(home, name)
+		if err = os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
+			t.Fatalf("create dir: %v", err)
+		}
+		if err = os.WriteFile(path, []byte(content), 0o600); err != nil {
+			t.Fatalf("write %s: %v", name, err)
+		}
+	}
+
+	// act
+	err = ensureAgentConfigs(paths)
+
+	// assert
+	if err != nil {
+		t.Fatalf("ensureAgentConfigs error: %v", err)
+	}
+	if got := readFiles(t, home, want); !maps.Equal(got, want) {
+		t.Errorf("files = %q, want %q", got, want)
+	}
+}
+
+func readFiles(t *testing.T, dir string, expected map[string]string) map[string]string {
+	t.Helper()
+
+	contents := make(map[string]string, len(expected))
+	for name := range expected {
+		data, err := os.ReadFile(filepath.Join(dir, name))
+		if err != nil {
+			t.Fatalf("read %s: %v", name, err)
+		}
+		contents[name] = string(data)
+	}
+	return contents
 }
 
 func TestToShellExit(t *testing.T) {

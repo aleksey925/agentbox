@@ -163,7 +163,7 @@ func (a *App) ensureProjectReady(cwd string) int {
 		return code
 	}
 
-	if err := ensureAgentConfigs(); err != nil {
+	if err := ensureAgentConfigs(paths); err != nil {
 		fmt.Fprintf(os.Stderr, "Error creating agent configs: %v\n", err)
 		return 1
 	}

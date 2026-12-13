@@ -102,8 +102,8 @@ Before changing a part, read its doc:
   [sandbox](docs/design/sandbox.md)
 - `masked-dirs`, mask volumes, `AGENTBOX_MASK_PATHS`, their cleanup:
   [masking](docs/design/masking.md)
-- agent installs, `current`, the codex package and its link, stale installs:
-  [agents](docs/design/agents.md)
+- agent installs, `current`, the codex package and its link, the opencode
+  service and its config, stale installs: [agents](docs/design/agents.md)
 - checksums, size caps, archive extraction, `os.Root`, symlinks, `self update`:
   [download](docs/design/download.md)
 - why something is built the way it is: [`docs/adr/`](docs/adr/)

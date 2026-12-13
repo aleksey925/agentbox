@@ -7,6 +7,7 @@ import (
 	"strings"
 
 	"github.com/aleksey925/agentbox/internal/agents"
+	"github.com/aleksey925/agentbox/internal/config"
 	"github.com/aleksey925/agentbox/internal/maskdirs"
 )
 
@@ -99,32 +100,44 @@ func (a *App) ensureAgentsInstalled() int {
 	return 0
 }
 
-func ensureAgentConfigs() error {
-	home, err := os.UserHomeDir()
-	if err != nil {
-		return fmt.Errorf("get home dir: %w", err)
-	}
-
-	claudeSandboxJSON := filepath.Join(home, ".claude.sandbox.json")
-	if _, err := os.Stat(claudeSandboxJSON); os.IsNotExist(err) {
-		if err := os.WriteFile(claudeSandboxJSON, []byte("{}"), 0o644); err != nil {
-			return fmt.Errorf("write claude.sandbox.json: %w", err)
-		}
-	}
-
-	gitconfig := filepath.Join(home, ".gitconfig")
-	if _, err := os.Stat(gitconfig); os.IsNotExist(err) {
-		if err := os.WriteFile(gitconfig, []byte{}, 0o644); err != nil {
-			return fmt.Errorf("write .gitconfig: %w", err)
-		}
-	}
-
+func ensureAgentConfigs(paths *config.Paths) error {
 	for _, dirName := range agents.AgentConfigDirs() {
-		dir := filepath.Join(home, dirName)
+		dir := filepath.Join(paths.HomeDir, dirName)
 		if err := os.MkdirAll(dir, 0o755); err != nil {
 			return fmt.Errorf("create dir %s: %w", dir, err)
 		}
 	}
 
+	defaults := []struct {
+		path    string
+		content string
+	}{
+		{filepath.Join(paths.HomeDir, ".claude.sandbox.json"), "{}"},
+		{filepath.Join(paths.HomeDir, ".gitconfig"), ""},
+		{paths.OpenCodeServiceFile(), "{\"disabled\": true}\n"},
+		{filepath.Join(paths.HomeDir, ".config", "opencode", "service.json"), "{}\n"},
+	}
+	for _, file := range defaults {
+		if err := ensureFile(file.path, file.content); err != nil {
+			return err
+		}
+	}
+
+	return nil
+}
+
+func ensureFile(path, content string) error {
+	if _, err := os.Stat(path); err == nil {
+		return nil
+	} else if !os.IsNotExist(err) {
+		return fmt.Errorf("stat %s: %w", path, err)
+	}
+
+	if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
+		return fmt.Errorf("create dir for %s: %w", path, err)
+	}
+	if err := os.WriteFile(path, []byte(content), 0o644); err != nil {
+		return fmt.Errorf("write %s: %w", path, err)
+	}
 	return nil
 }

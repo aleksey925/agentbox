@@ -32,6 +32,7 @@ services:
       - ~/.agents/:/home/box/.agents/
       - ~/.cursor/:/home/box/.cursor/
       - ~/.config/opencode/:/home/box/.config/opencode/
+      - ~/.agentbox/opencode/service.json:/home/box/.config/opencode/service.json:ro
       - ~/.local/share/opencode/:/home/box/.local/share/opencode/
       - ~/.local/state/opencode/:/home/box/.local/state/opencode/
       - opencode-cache:/home/box/.cache/opencode

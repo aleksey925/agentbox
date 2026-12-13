@@ -74,6 +74,42 @@ checked on each run.
   asset, directory entries included; later releases add more files under
   `codex-resources/`.
 
+## opencode
+
+- opencode 2 keeps one background service per state directory and writes its
+  address into `service.json` there. The state directory is a bind mount shared
+  by all the sandboxes, and the address is `127.0.0.1`, so a second sandbox
+  cannot reach the service of the first one. It starts its own and takes the
+  file over, and the first service shuts down
+  ([quirks](../quirks.md#opencode)).
+- So the sandbox sets `disabled` in the opencode service config: each opencode
+  launch runs its own private server, which lives as long as that launch.
+  [ADR 10](../adr/0010-the-opencode-service-is-off-in-the-sandbox.md)
+- The setting is in `~/.agentbox/opencode/service.json`, mounted read-only over
+  `~/.config/opencode/service.json`, so the host's opencode keeps its own
+  config. It is created once, and an existing file is never touched.
+- `pair` and `machine` need the service and do not work in the sandbox. The
+  command they suggest, `opencode service unset disabled`, and
+  `opencode service start` fail there, because both write the mounted file.
+- The host's `~/.config/opencode/service.json` is created as `{}` when missing.
+  Docker would otherwise create it empty as the mount point
+  ([quirks](../quirks.md#docker-and-compose)), and opencode does not start with
+  an empty one.
+
+Known limits:
+
+- The session database is shared with the host. When the background service
+  starts on the host, it continues every session that is marked as running: one
+  an agent is working on in a sandbox, and one whose opencode was closed in the
+  middle of work. The agent then runs on the host, outside the sandbox. A
+  session that finished its answer is not affected. This follows from a test
+  with two services; a host and a sandbox were not tested together.
+- When opencode on the host replaces its `service.json` while a sandbox runs,
+  the sandbox can lose the mount over it, and with it the `disabled` setting,
+  until it is started again. opencode replaces the file on its first launch, to
+  save a password, and on `opencode service set`. This was not tested with a
+  real container.
+
 ## Stale installs
 
 - An existing version directory normally skips the download: for most agents

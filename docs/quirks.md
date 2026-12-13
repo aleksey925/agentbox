@@ -8,6 +8,9 @@ words; the fact itself is written here.
 
 - A bind mount whose source file does not exist makes Docker create the source
   as a directory. [cli](design/cli.md#run)
+- A file mounted inside another bind mount needs a file to mount over; when it
+  is missing, Docker creates an empty one, which stays on the host.
+  [agents](design/agents.md#opencode)
 - A fresh named volume mounted on a path the image does not have is created
   `root:root`, so a non-root user cannot write it.
   [sandbox](design/sandbox.md#compose-files),
@@ -82,6 +85,22 @@ words; the fact itself is written here.
 - Its package archive is the only codex asset with a published checksum, and
   its Linux build is static musl only, since upstream dropped `linux-gnu`.
   [agents](design/agents.md#install)
+
+## opencode
+
+- Since version 2 its background service checks `service.json` in the state
+  directory every few seconds and shuts down when another service has written
+  itself there. [agents](design/agents.md#opencode)
+- A starting background service resumes every session marked as running in the
+  shared database, also one that another live server is running. A session
+  keeps the mark when its opencode is closed in the middle of work. A private
+  server (`--standalone`, or the service disabled) does not.
+  [ADR 10](adr/0010-the-opencode-service-is-off-in-the-sandbox.md)
+- It writes its state files by renaming a temporary file over them, which fails
+  on a file that is a mount point.
+  [ADR 10](adr/0010-the-opencode-service-is-off-in-the-sandbox.md)
+- An empty `service.json` in its config directory is an error; `{}` is not.
+  [agents](design/agents.md#opencode)
 
 ## Other vendors
 

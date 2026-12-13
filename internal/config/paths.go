@@ -50,6 +50,10 @@ func (p *Paths) FlagsFile() string {
 	return filepath.Join(p.FlagsDir(), "agent-flags")
 }
 
+func (p *Paths) OpenCodeServiceFile() string {
+	return filepath.Join(p.AgentboxDir, "opencode", "service.json")
+}
+
 func (p *Paths) SkeletonExists() bool {
 	entries, err := os.ReadDir(p.SkeletonDir)
 	if err != nil {

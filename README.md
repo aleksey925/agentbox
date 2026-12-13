@@ -115,6 +115,18 @@ Your project is mounted inside the sandbox at the same absolute path it has on t
 This keeps each project's agent session history (e.g. `claude --resume`) separate per project,
 and shared with non-sandbox runs of the same agent.
 
+**OpenCode**
+
+If you use OpenCode 2 on the host too, let the agent finish its work in the
+sandbox before you open it there. The host and the sandbox share one list of
+sessions. When OpenCode starts its background service on the host, it continues
+by itself every session that is still running in a sandbox or was closed in the
+middle of work, and the agent then works on the host, outside the sandbox. A
+session where the agent has finished its answer is not affected.
+
+In the sandbox, work in a session stops when you close OpenCode, and
+`opencode pair` and `opencode machine` do not work.
+
 **Git Configuration**
 
 Your `~/.gitconfig` is automatically mounted into the sandbox (read-only), so git commits work
