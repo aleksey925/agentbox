@@ -59,9 +59,9 @@ words; the fact itself is written here.
 ## Go
 
 - Go does not re-verify module sources already extracted to its cache on each
-  build. [ADR 5](adr/0005-tool-caches-stay-in-the-sandbox.md)
+  build. [ADR 5](adr/0005-tool-cache-storage.md)
 - `go mod vendor` deletes and recreates `vendor/`, so it fails with EBUSY when
-  `vendor/` is a mount point. [ADR 7](adr/0007-vendor-is-not-masked.md)
+  `vendor/` is a mount point. [masking](design/masking.md#limits)
 - `archive/tar` consumes per-file pax and GNU long-name headers itself, but
   hands a pax global header to the caller as an entry.
   [download](design/download.md#extraction)
@@ -71,9 +71,9 @@ words; the fact itself is written here.
 ## Claude Code
 
 - Its self-update points `~/.local/bin/claude` at its own binary and replaces
-  whatever was there. [ADR 2](adr/0002-agent-wrappers-in-usr-local-bin.md)
+  whatever was there. [sandbox](design/sandbox.md#resolved-on-each-launch)
 - It stores `--resume` history under a path derived from the working directory.
-  [ADR 3](adr/0003-the-project-keeps-its-host-path.md)
+  [ADR 3](adr/0003-project-path-in-the-sandbox.md)
 
 ## codex
 
@@ -95,10 +95,10 @@ words; the fact itself is written here.
   shared database, also one that another live server is running. A session
   keeps the mark when its opencode is closed in the middle of work. A private
   server (`--standalone`, or the service disabled) does not.
-  [ADR 10](adr/0010-the-opencode-service-is-off-in-the-sandbox.md)
+  [ADR 10](adr/0010-opencode-background-service.md)
 - It writes its state files by renaming a temporary file over them, which fails
   on a file that is a mount point.
-  [ADR 10](adr/0010-the-opencode-service-is-off-in-the-sandbox.md)
+  [ADR 10](adr/0010-opencode-background-service.md)
 - An empty `service.json` in its config directory is an error; `{}` is not.
   [agents](design/agents.md#opencode)
 

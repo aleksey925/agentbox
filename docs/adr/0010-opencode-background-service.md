@@ -1,6 +1,6 @@
 # 10. The opencode service is off in the sandbox
 
-Status: accepted. Where it applies: [agents](../design/agents.md#opencode).
+Status: accepted.
 
 ## Context
 
@@ -14,16 +14,16 @@ The sandbox mounts its own opencode service config, with `disabled` set, over
 `~/.config/opencode/service.json`, so each opencode launch runs a private
 server.
 
-## Options turned down
+## Rejected options
 
-- A separate state directory per sandbox: the services stop replacing each
-  other, but the session database stays shared, and a starting service resumes
-  every session marked as running. Tested with opencode 2.5.1: the second
-  sandbox continued a task the first one was still working on.
+- A separate state directory per sandbox (tried): the services stop replacing
+  each other, but the session database stays shared, and a starting service
+  resumes every session marked as running. In a test with opencode 2.5.1 the
+  second service continued a task the first one was still working on.
 - A separate mount for the `service.json` of the state directory alone:
   opencode replaces the file by a rename, which fails on a mount point.
-- `--standalone` in the launcher: opencode 1 does not know the flag, and
-  opencode 2 refuses it together with `--server` and for `pair`.
+- `--standalone` on every launch (tried): opencode 1 does not know the flag,
+  and opencode 2 refuses it together with `--server` and for `pair`.
 - A separate session database for the sandboxes: it would also remove the known
   limit below, but the session history would no longer be shared with the host.
 
@@ -33,4 +33,4 @@ server.
   it running until the container stopped.
 - A background service started on the host continues, outside the sandbox, a
   session that is running in a sandbox or was closed there in the middle of
-  work. This is accepted as a [known limit](../design/agents.md#opencode).
+  work. This is accepted as a known limit.

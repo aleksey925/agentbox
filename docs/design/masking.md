@@ -55,9 +55,11 @@ How project sub-directories built on the host are hidden from the sandbox.
 
 - Masking fits only host-built artifacts the container rebuilds anyway. A
   directory the tooling rebuilds in place by deleting and recreating it - Go's
-  `vendor/` via `go mod vendor` - is deliberately excluded. It stays unmasked;
-  a user who wants it masked adds the line by hand.
-  [ADR 7](../adr/0007-vendor-is-not-masked.md)
+  `vendor/` via `go mod vendor` - is deliberately excluded: masking turns it
+  into a mount point that cannot be removed (`go mod vendor` then fails with
+  EBUSY, [quirks](../quirks.md#go)), and buys no compatibility since `vendor/`
+  is portable source. It stays unmasked; a user who wants it masked adds the
+  line by hand.
 - Limitation on Docker Desktop (macOS): the mask volume nests inside the
   project bind, which goes through a live file-sharing layer. Deleting a masked
   directory on the host _while the sandbox runs_ detaches the volume - the path
@@ -65,7 +67,7 @@ How project sub-directories built on the host are hidden from the sandbox.
   is not agent-exploitable (inside the sandbox the masked path is the volume,
   so deleting it removes volume content, not the host directory); only a
   host-side `rm` during a live session triggers it.
-  [ADR 6](../adr/0006-mask-volumes-nest-inside-the-project-bind.md)
+  [ADR 6](../adr/0006-mounting-mask-volumes.md)
 - The contract: while a sandbox runs, never delete a masked directory node
   (inside the sandbox it fails with EBUSY anyway); to rebuild contents, clear
   them in place rather than deleting the node.

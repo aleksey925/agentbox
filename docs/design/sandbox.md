@@ -63,8 +63,7 @@ resolved on each launch.
   entries in the host audit log (negligible on a dev machine) while making sudo
   print an `unable to send audit message` warning on every call.
 - `no-new-privileges` is intentionally not set - trimming capabilities is the
-  chosen lever instead.
-  [ADR 4](../adr/0004-capabilities-not-no-new-privileges.md)
+  chosen lever instead. [ADR 4](../adr/0004-limiting-root-in-the-sandbox.md)
 - A generous `pids_limit` is set alongside as a cheap guard against a fork bomb
   exhausting the host's process table - high enough not to bite real parallel
   builds, and overridable in `local.yml`. Memory and CPU caps are deliberately
@@ -89,15 +88,18 @@ resolved on each launch.
   together with the flags `SuggestedFlags` returns for it - none for any agent
   today - and an existing file is never touched.
 - The per-agent wrapper scripts that read this file are installed in root-owned
-  `/usr/local/bin`, not the user's `~/.local/bin`. `/usr/local/bin` precedes
-  `~/.local/bin` in PATH and the sandbox user cannot write it without sudo;
-  `DISABLE_AUTOUPDATER=1` stops the update churn on top.
-  [ADR 2](../adr/0002-agent-wrappers-in-usr-local-bin.md)
+  `/usr/local/bin`, not the user's `~/.local/bin`, where they were up to
+  v0.9.0: Claude Code's self-update points `~/.local/bin/claude` at its own
+  binary and would clobber a wrapper there, silently dropping the flags
+  ([quirks](../quirks.md#claude-code)). `/usr/local/bin` precedes
+  `~/.local/bin` in PATH and the sandbox user cannot write it without sudo, so
+  the wrapper wins and survives a self-update; `DISABLE_AUTOUPDATER=1` stops
+  the update churn on top.
 - The project is mounted at the same absolute path it has on the host, not a
-  fixed location. [ADR 3](../adr/0003-the-project-keeps-its-host-path.md) The
-  CLI exports this path as `AGENTBOX_PROJECT_PATH`; the compose file requires
-  it (`:?`) rather than falling back to `${PWD}`, so a direct `docker compose`
-  run leaves it unset and fails loudly.
+  fixed location. [ADR 3](../adr/0003-project-path-in-the-sandbox.md) The CLI
+  exports this path as `AGENTBOX_PROJECT_PATH`; the compose file requires it
+  (`:?`) rather than falling back to `${PWD}`, so a direct `docker compose` run
+  leaves it unset and fails loudly.
 - Attaching to a running container (`docker exec`) passes the container's
   working dir, read with `docker inspect`, as `-w`: the project path is set by
   compose's `working_dir` at run time, while `docker exec` starts in the
@@ -139,6 +141,6 @@ resolved on each launch.
   volume shared across agentbox projects, never a bind mount of the host's real
   cache - the same scheme the mise and opencode caches already use. A project
   that deliberately wants the host cache mounts it in its own `local.yml`.
-  [ADR 5](../adr/0005-tool-caches-stay-in-the-sandbox.md)
+  [ADR 5](../adr/0005-tool-cache-storage.md)
 - The packages codex copies to run its background server live in a shared named
   volume too. [agents](agents.md#codex)

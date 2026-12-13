@@ -1,6 +1,6 @@
 # 1. An outdated sandbox does not run
 
-Status: accepted. Where it applies: [skeleton](../design/skeleton.md#versions).
+Status: accepted.
 
 ## Context
 
@@ -13,7 +13,7 @@ When any managed file of a project is older than the binary, `run` refuses to
 start and points at `agentbox upgrade`. `init` refuses to seed a project from a
 stale skeleton and points at `agentbox init skeleton --force`.
 
-## Options turned down
+## Rejected options
 
 - Keep the old schema runnable: for a security tool, keeping the weaker old
   jail runnable would be a misfeature, so the forced step is intended; the

@@ -1,7 +1,6 @@
 # 4. Trim capabilities, not no-new-privileges
 
-Status: accepted. Where it applies:
-[sandbox](../design/sandbox.md#container-capabilities).
+Status: accepted.
 
 ## Context
 
@@ -13,7 +12,7 @@ container is bounded by its Linux capability set.
 The capability set is the lever: agentbox drops `NET_RAW` and `MKNOD` on top of
 Docker's defaults, and `no-new-privileges` is not set.
 
-## Options turned down
+## Rejected options
 
 - `no-new-privileges`: it blocks setuid and so would break sudo.
 

@@ -20,7 +20,7 @@ internal/config/               paths under ~/.agentbox, version validation
 .agentbox/                     this project's own sandbox, a copy of the skeleton
 vendor/                        dependencies, not committed, written by `make deps`
 docs/design/                   how each part works and the rules it keeps
-docs/adr/                      decisions, with the options turned down
+docs/adr/                      decisions, with the rejected options
 docs/quirks.md                 facts about Docker, git, Go and the agents
 docs/plans/                    plans of past and current work
 ```
@@ -81,10 +81,14 @@ One kind of knowledge per place:
 
 - `docs/design/` - how a part works and the rules it keeps, with the reasons.
   Kept current: a change in behavior updates its doc in the same change.
-- `docs/adr/` - one decision per file, with the options turned down. An ADR
-  always states the current decision: a change edits it in place, and the old
-  decision goes to the options turned down. When the question is gone, its file
-  is deleted. Git keeps the history.
+- `docs/adr/` - one question per file: its current decision and the rejected
+  options. Write one only for a decision that is costly to reverse or shapes
+  more than one part; a smaller choice stays in the doc of its part, with what
+  was tried. First look for an ADR on the same question and edit it in place:
+  the old decision goes to the rejected options with the reason it was dropped.
+  So does any option that was built or tested, marked `(tried)`, with what the
+  trial showed. The file name names the question and never changes, and the
+  rule the ADR backs links to it. When the question is gone, delete the file.
 - `docs/quirks.md` - facts about Docker, git, Go and the agents, found by
   hitting them. A rule cites a fact in a few words, and the fact is written
   there once.
@@ -97,11 +101,11 @@ Before changing a part, read its doc:
   `agent`, `upgrade` and `self` do: [cli](docs/design/cli.md)
 - the skeleton, copying into `.agentbox/`, `local.yml`, template versions, the
   version gate, `upgrade`, presets: [skeleton](docs/design/skeleton.md)
-- read-only mounts, the git exec surface, capabilities, sudo, launch flags, the
-  project path, compose files and overlays, volumes and caches:
-  [sandbox](docs/design/sandbox.md)
-- `masked-dirs`, mask volumes, `AGENTBOX_MASK_PATHS`, their cleanup:
-  [masking](docs/design/masking.md)
+- read-only mounts, the git exec surface, capabilities, sudo, launch flags and
+  the agent wrappers, the project path, compose files and overlays, volumes and
+  caches: [sandbox](docs/design/sandbox.md)
+- `masked-dirs`, mask volumes, `AGENTBOX_MASK_PATHS`, their cleanup, why
+  `vendor/` is not masked: [masking](docs/design/masking.md)
 - agent installs, `current`, the codex package and its link, the opencode
   service and its config, stale installs: [agents](docs/design/agents.md)
 - checksums, size caps, archive extraction, `os.Root`, symlinks, `self update`:

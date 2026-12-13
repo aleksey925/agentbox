@@ -34,7 +34,7 @@ checked on each run.
   siblings by relative path, and `codex` checks that it runs from a complete
   package before it starts its background server - a manifest next to `bin/`,
   plus the helper, `rg` and `bwrap` at their package paths.
-  [ADR 8](../adr/0008-the-codex-package-is-kept-whole.md)
+  [ADR 8](../adr/0008-codex-package-layout.md)
 
 ## Codex
 
@@ -58,7 +58,7 @@ checked on each run.
   check looks only at what agentbox itself relies on - the manifest, an
   executable `bin/codex` and the link - and does not mirror codex's list. The
   background server also needs `ps` to track its process, so the image installs
-  `procps`. [ADR 8](../adr/0008-the-codex-package-is-kept-whole.md)
+  `procps`. [ADR 8](../adr/0008-codex-package-layout.md)
 - The extraction takes file modes from the archive, so a release whose
   `bin/codex` has no execute bit fails the install check instead of being
   installed.
@@ -84,7 +84,7 @@ checked on each run.
   ([quirks](../quirks.md#opencode)).
 - So the sandbox sets `disabled` in the opencode service config: each opencode
   launch runs its own private server, which lives as long as that launch.
-  [ADR 10](../adr/0010-the-opencode-service-is-off-in-the-sandbox.md)
+  [ADR 10](../adr/0010-opencode-background-service.md)
 - The setting is in `~/.agentbox/opencode/service.json`, mounted read-only over
   `~/.config/opencode/service.json`, so the host's opencode keeps its own
   config. It is created once, and an existing file is never touched.
@@ -96,7 +96,7 @@ checked on each run.
   ([quirks](../quirks.md#docker-and-compose)), and opencode does not start with
   an empty one.
 
-Known limits:
+### Known limits
 
 - The session database is shared with the host. When the background service
   starts on the host, it continues every session that is marked as running: one
@@ -132,9 +132,9 @@ Known limits:
 - A stale install is reported with the command that repairs it wherever
   agentbox meets one - `agent use`, `agent`, `init`, and every `run`, including
   the ones that attach to a container already up.
-  [ADR 9](../adr/0009-a-stale-install-is-reported-not-repaired.md) `init` warns
-  only when it succeeds: when it fails, the advice must not compete with the
-  error it already printed.
+  [ADR 9](../adr/0009-handling-a-stale-install.md) `init` warns only when it
+  succeeds: when it fails, the advice must not compete with the error it
+  already printed.
 - The same warning covers any agent whose selected version directory is simply
   gone, and any agent whose directory holds anything at all with no version
   selected - either way the launcher has nothing to exec, and reinstalling is

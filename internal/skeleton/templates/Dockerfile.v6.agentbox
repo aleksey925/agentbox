@@ -54,7 +54,7 @@ RUN mkdir -p /etc/apt/keyrings && \
 ENV DISABLE_AUTOUPDATER=1
 
 # ai agent launchers, in root-owned /usr/local/bin so Claude Code's self-update
-# can't clobber the wrapper - see docs/adr/0002-agent-wrappers-in-usr-local-bin.md.
+# can't clobber the wrapper - see docs/design/sandbox.md "Resolved on each launch".
 # xargs splits the flags line shell-style without evaluating it, so it cannot
 # inject commands.
 RUN L=/usr/local/bin/agentbox-launch && \

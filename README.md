@@ -26,7 +26,7 @@ CLI for running AI agents (Claude Code, GitHub Copilot, OpenAI Codex, Cursor CLI
   Ralphex or Pi through the same commands, and pin or update each agent's version
   without touching your host
 - **Consistent, fast environment** — a reproducible toolchain on every run, with
-  presets that reuse your host's package caches so dependencies aren't re-downloaded
+  presets that keep package caches between runs so dependencies aren't re-downloaded
 
 ## Installation
 

@@ -1,6 +1,6 @@
 # 5. Tool caches stay in the sandbox
 
-Status: accepted. Where it applies: [sandbox](../design/sandbox.md#caches).
+Status: accepted.
 
 ## Context
 
@@ -13,10 +13,11 @@ cached module that the host's `go` later compiles.
 A preset's dependency cache (Go module cache, uv cache) is a named Docker
 volume shared across agentbox projects.
 
-## Options turned down
+## Rejected options
 
-- A bind mount of the host's real cache: a poisoned module in it would be
-  compiled by the host's `go`.
+- A bind mount of the host's real cache (tried): the Go and uv caches were
+  mounted this way up to v0.9.0. A poisoned module in it would be compiled by
+  the host's `go`.
 
 ## Consequences
 

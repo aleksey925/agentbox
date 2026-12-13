@@ -58,7 +58,7 @@ upgraded, and how the presets are named.
   and the binary are one coupled unit: the binary cannot run an older compose,
   because runtime state it injects (the live project path, the git-protection
   overlay) has no meaning in the old layout.
-  [ADR 1](../adr/0001-an-outdated-sandbox-does-not-run.md)
+  [ADR 1](../adr/0001-running-an-outdated-sandbox.md)
 - A file name without a version (`python.yml`, `my-custom.yml`) parses as
   version 0. Such a file is not passed to compose, and a reinit removes it like
   every file that is not kept. `local.yml` is never versioned and never
