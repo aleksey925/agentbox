@@ -103,7 +103,9 @@ Known limits:
   an agent is working on in a sandbox, and one whose opencode was closed in the
   middle of work. The agent then runs on the host, outside the sandbox. A
   session that finished its answer is not affected. This follows from a test
-  with two services; a host and a sandbox were not tested together.
+  with two services; a host and a sandbox were not tested together. A user
+  avoids it with `opencode service set disabled true` on the host; agentbox
+  does not set it, because it is the user's own config.
 - When opencode on the host replaces its `service.json` while a sandbox runs,
   the sandbox can lose the mount over it, and with it the `disabled` setting,
   until it is started again. opencode replaces the file on its first launch, to

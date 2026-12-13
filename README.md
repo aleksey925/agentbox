@@ -124,6 +124,18 @@ by itself every session that is still running in a sandbox or was closed in the
 middle of work, and the agent then works on the host, outside the sandbox. A
 session where the agent has finished its answer is not affected.
 
+To avoid this, turn the background service off on the host. Stop the running
+sandboxes first, then run on the host:
+
+```bash
+opencode service set disabled true
+```
+
+OpenCode then no longer continues such sessions by itself, and you can still
+resume any session by hand. On the host, work in a session then also stops when
+you close OpenCode, and `opencode pair` and `opencode machine` do not work. To
+turn the service back on, run `opencode service unset disabled`.
+
 In the sandbox, work in a session stops when you close OpenCode, and
 `opencode pair` and `opencode machine` do not work.
 
